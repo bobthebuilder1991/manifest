@@ -1,0 +1,52 @@
+{
+  "name": "@workspace/api-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test.mjs",
+    "test:audio": "node audio-test.mjs",
+    "test:beta": "node --experimental-strip-types --test src/lib/manifest-beta-policy.test.ts",
+    "test:simulator": "node --experimental-strip-types simulator-test.mjs",
+    "test:simulator:build": "node --experimental-strip-types simulator-test.mjs --build-only",
+    "test:production": "node production-smoke.mjs",
+    "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
+    "build": "node ./build.mjs",
+    "start": "node --enable-source-maps ./dist/index.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@clerk/express": "^2.1.99",
+    "@clerk/shared": "^4.50.0",
+    "@evenrealities/even_hub_sdk": "^0.0.16",
+    "@evenrealities/evenhub-cli": "^0.2.0",
+    "@replit/connectors-sdk": "^0.7.0",
+    "@workspace/api-zod": "workspace:*",
+    "@workspace/db": "workspace:*",
+    "@workspace/manifest-runtime": "workspace:*",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "drizzle-orm": "catalog:",
+    "esbuild": "0.28.2",
+    "express": "^5.3.0",
+    "fflate": "^0.8.3",
+    "http-proxy-middleware": "^4.2.2",
+    "multer": "^2.5.0",
+    "openai": "^7.65.0",
+    "pino": "^9.14.0",
+    "pino-http": "^10.5.0",
+    "sharp": "^0.35.5",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@evenrealities/evenhub-simulator": "0.9.5",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "catalog:",
+    "esbuild-plugin-pino": "^2.3.3",
+    "pino-pretty": "^13.2.0",
+    "thread-stream": "3.1.0"
+  }
+}

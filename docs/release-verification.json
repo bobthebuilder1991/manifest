@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "verifiedDate": "2026-11-28",
+  "scope": "Hardware-independent verification; no production deployment or Even Hub upload",
+  "tooling": {
+    "sdk": "0.0.16",
+    "cli": "0.2.0",
+    "simulator": "0.9.5",
+    "platform": "linux-x64",
+    "node": "24.22.3",
+    "derivedMinimumEvenApp": "2.2.10",
+    "documentationReconciled": true,
+    "documentationDifference": "Simulator page describes 0.9.3 and html2canvas; installed 0.9.5 README specifies native WebKitGTK snapshots on Linux."
+  },
+  "checks": [
+    {"command": "pnpm run typecheck", "exitCode": 0},
+    {"command": "pnpm --filter @workspace/manifest-runtime test", "exitCode": 0, "passed": 36, "failed": 0},
+    {"command": "pnpm --filter @workspace/api-server test", "exitCode": 0, "passed": 10, "failed": 0, "skipped": 5, "note": "Opt-in live integration tests were not rerun."},
+    {"command": "pnpm --filter @workspace/api-server run test:simulator:build", "exitCode": 0, "note": "Current runtime and collection-query compiled; not a render check."},
+    {"command": "pnpm --filter @workspace/api-server run build", "exitCode": 0},
+    {"command": "PORT=22357 BASE_PATH=/ NODE_ENV=production pnpm --filter @workspace/manifest run build", "exitCode": 0},
+    {"command": "pnpm --filter @workspace/api-server run test:production", "exitCode": 0, "httpAssertionsPassed": 3}
+  ],
+  "simulator": {
+    "status": "environment_blocked",
+    "renderedFramesVerified": 0,
+    "inputDrivenChangesVerified": 0,
+    "attempts": [
+      {
+        "command": "DISPLAY=:0 pnpm --filter @workspace/api-server run test:simulator",
+        "exitCode": 1,
+        "build": true,
+        "ping": true,
+        "webviewHttpStatus": 500,
+        "evidence": "generated-artifacts/manifest-simulator/smoke-0682QL"
+      },
+      {
+        "command": "pnpm --filter @workspace/api-server run test:simulator --xvfb",
+        "exitCode": 1,
+        "build": true,
+        "ping": true,
+        "webviewHttpStatus": 500,
+        "evidence": "generated-artifacts/manifest-simulator/smoke-WvR6NN"
+      },
+      {
+        "command": "pnpm --filter @workspace/api-server run test:simulator --xvfb --software",
+        "exitCode": 1,
+        "build": true,
+        "ping": true,
+        "webviewHttpStatus": 500,
+        "evidence": "generated-artifacts/manifest-simulator/smoke-IpIVgf"
+      }
+    ],
+    "error": "Could not create default EGL display: EGL_BAD_PARAMETER. Aborting...",
+    "snapshotError": "There was an error creating the snapshot",
+    "startupConsoleEntries": 0,
+    "graphicsInspection": {
+      "xvfbAvailable": true,
+      "mesaSoftwareDriversPresentInNix": true,
+      "devDriAvailable": false,
+      "standardEglVendorRegistrationAvailable": false,
+      "singleRootCauseProven": false
+    },
+    "systemModificationsPerformed": false,
+    "moreBlindRetriesPerformed": false,
+    "nextVerification": "Run the documented graphical desktop harness; require real WebView and lit RGBA glasses screenshots plus input-driven frame change."
+  },
+  "signedInPublish": {
+    "status": "passed",
+    "newSyntheticIdentity": true,
+    "newAppGeneratedThroughUi": true,
+    "appName": "Inventory Check",
+    "exportHttpStatus": 200,
+    "exportMilliseconds": 2179,
+    "downloadCompletionVerified": true,
+    "downloadHttpStatusEventsCaptured": false,
+    "sourceZipEntries": 21,
+    "requiredFiles": {"passed": 14, "missing": 0},
+    "sharedQuerySourceIdentical": true,
+    "sourceZipBytes": 202011,
+    "sourceZipSha256": "3b927347249a5cc0ae09c4402135f7b712712d486d279ea06b91928e0222e119",
+    "packageBytes": 149083,
+    "packageSha256": "203338e3ee10cd9b1b1155fa6f30275c6e89aab257e581a3251fa4550c1da8d4",
+    "releaseStages": {"packageReady": true, "betaTested": false, "approvedForPublication": false},
+    "credentialPatternScan": {"patterns": 12, "filesMatched": 0, "securityCertification": false},
+    "cloudRecordMarkersFound": 0
+  },
+  "independentStandalone": {
+    "status": "passed",
+    "directory": "generated-artifacts/release-verification/standalone",
+    "commands": [
+      {"command": "unzip -q source.zip -d standalone", "exitCode": 0},
+      {"command": "npm install --no-audit --no-fund", "exitCode": 0, "packagesAdded": 5},
+      {"command": "npm run build", "exitCode": 0},
+      {"command": "npm run pack", "exitCode": 0},
+      {"command": "PORT=5174 node serve.mjs", "status": "launched_with_persistent_background_process_tooling_then_stopped"}
+    ],
+    "dependencySymlinksToWorkspace": false,
+    "browserRequestInterception": false,
+    "manifestSessionRequired": false,
+    "browserContext": "fresh; no cookies",
+    "network": "Only same-origin requests observed; no Manifest API or Clerk requests.",
+    "assets": {"mainJsBytes": 583741, "indexHtmlBytes": 1596, "iconPngBytes": 162},
+    "http": [
+      {"path": "/", "status": 200},
+      {"path": "/index.html", "status": 200},
+      {"path": "/main.js", "status": 200},
+      {"path": "/icon.png", "status": 200},
+      {"path": "/favicon.ico", "status": 404},
+      {"path": "/not-a-served-route", "status": 404}
+    ],
+    "rebuiltPackageByteIdentical": true,
+    "recordsAdded": 2,
+    "listCount": 2,
+    "matchingSearchCount": 1,
+    "nonmatchingSearchCount": 0,
+    "recordsPersistedAcrossReload": true,
+    "appliedQueryPersistedAcrossReload": true,
+    "clearRestoredCount": 2,
+    "browserBridgeStatus": "Bridge rejected startup page: 1; not an Even connection",
+    "notExercised": ["record edit/delete", "structured filter/sort changes", "standalone counter buttons", "real Even bridge"]
+  },
+  "productionLocal": {
+    "status": "build_and_local_launch_passed_with_gaps",
+    "publiclyDeployed": false,
+    "backendEntrypoint": "node --enable-source-maps artifacts/api-server/dist/index.mjs",
+    "backendLaunchCwd": "repository root",
+    "backendProductionPortConfigured": 8080,
+    "smokePort": "allocated free loopback port",
+    "nodeEnv": "production",
+    "http": [
+      {"path": "/api/healthz", "status": 200},
+      {"path": "/api/manifest/status", "status": 200},
+      {"path": "/api/manifest/apps", "status": 401}
+    ],
+    "frontendConfiguredMode": "static",
+    "frontendPublicDirectory": "artifacts/manifest/dist/public",
+    "frontendBasePath": "/",
+    "frontendConfiguredSpaRewrite": "/* -> /index.html",
+    "frontendReferencedAssetsExist": true,
+    "frontendBuildWarning": "Main JS chunk exceeds 500 kB",
+    "gaps": [
+      "Runtime esbuild is external but only declared as a development dependency; clean production-only installation not verified.",
+      "Export needs original runtime TypeScript sources, sharp native binaries, official CLI/WASM, writable generated storage and npm SDK-floor lookup or inspected offline fallback.",
+      "Temporary process-local download cache is not durable across restarts or multiple instances.",
+      "Production database/schema, live Clerk credentials, actual platform routing/static rewrites/TLS, autoscale persistence and load remain unverified."
+    ],
+    "initialFixedPortCollision": "Preliminary port 18080 launch exited EADDRINUSE; final check used a dynamically allocated free port."
+  },
+  "evidence": {
+    "root": "generated-artifacts/release-verification",
+    "rawBrowserResults": "generated-artifacts/release-verification/browser-results.json",
+    "productionResults": "generated-artifacts/release-verification/production-smoke.json",
+    "screenshots": [
+      "screenshots/01-export-release-stages.png",
+      "screenshots/01b-release-stages.png",
+      "screenshots/standalone-search-wrench-match.png",
+      "screenshots/standalone-search-nonmatch.png",
+      "screenshots/standalone-after-reload-clear-all.png",
+      "screenshots/public-home.jpg"
+    ],
+    "simulatorScreenshots": [],
+    "generatedFilesGitIgnored": true,
+    "generatedFilesDeploymentIgnored": true
+  },
+  "cleanup": {
+    "syntheticAppPreDeleteHttpStatus": 200,
+    "syntheticAppDeleteHttpStatus": 204,
+    "syntheticAppPostDeleteHttpStatus": 404,
+    "syntheticOwnerRemainingApps": 0,
+    "preExistingUserAppsModified": false,
+    "standaloneServerStopped": true,
+    "productionSmokeServerStopped": true
+  },
+  "unverified": {
+    "physicalG2": true,
+    "physicalR1": true,
+    "betaTesting": true,
+    "publicationApproval": true,
+    "evenHubUpload": true,
+    "publicDeployment": true
+  }
+}

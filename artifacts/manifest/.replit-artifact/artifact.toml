@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Manifest"
+description = "Voice-first creation studio for safe, portable apps for Even Realities G2. Imagine it. Speak it. Wear it. Share it."
+version = "1.0.0"
+id = "artifacts/manifest"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22357
+
+[services.development]
+run = "pnpm --filter @workspace/manifest run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/manifest", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/manifest/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22357"
+BASE_PATH = "/"

@@ -1,0 +1,653 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+paths:
+  /manifest/calendar/connection:
+    get:
+      operationId: getCalendarConnection
+      responses:
+        "200":
+          description: Signed-in user's connection only; never includes tokens
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CalendarConnection" }
+    delete:
+      operationId: disconnectCalendar
+      responses:
+        "200":
+          description: Local access removed, with provider revocation result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CalendarDisconnect" }
+  /manifest/calendar/connect:
+    post:
+      operationId: connectCalendar
+      responses:
+        "200":
+          description: Single-use Google authorization URL; browser binding cookie set
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CalendarAuthorization" }
+  /manifest/calendar/callback:
+    get:
+      operationId: calendarCallback
+      parameters:
+        - { name: state, in: query, required: true, schema: { type: string, maxLength: 128 } }
+        - { name: code, in: query, schema: { type: string, maxLength: 4096 } }
+        - { name: error, in: query, schema: { type: string, maxLength: 256 } }
+      responses:
+        "303": { description: Returns to Settings with a non-sensitive result code }
+  /manifest/transcribe:
+    post:
+      operationId: transcribeDictation
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/DictationInput" }
+      responses:
+        "200":
+          description: Recorded dictation as editable text
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DictationText" }
+  /manifest/download/{key}/{kind}:
+    get:
+      operationId: downloadRelease
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+        - { name: kind, in: path, required: true, schema: { type: string, enum: [source, package] } }
+      responses:
+        "200":
+          description: Authenticated temporary export download
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+  /manifest/status:
+    get:
+      operationId: getManifestStatus
+      responses:
+        "200":
+          description: Verified platform capabilities
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformStatus" }
+  /manifest/templates:
+    get:
+      operationId: getTemplates
+      responses:
+        "200":
+          description: Example prompts, not user apps
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Template" } }
+  /manifest/summary:
+    get:
+      operationId: getManifestSummary
+      responses:
+        "200":
+          description: User library summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibrarySummary" }
+  /manifest/apps:
+    get:
+      operationId: listApps
+      responses:
+        "200":
+          description: Owned apps
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ManifestApp" } }
+  /manifest/compose:
+    post:
+      operationId: composeApp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ComposeInput" }
+      responses:
+        "200":
+          description: Clarification or generated app
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ComposeResult" }
+  /manifest/apps/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getApp
+      responses:
+        "200":
+          description: App and runtime data
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManifestApp" }
+    patch:
+      operationId: updateApp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManifestApp" }
+    delete:
+      operationId: deleteApp
+      responses:
+        "204": { description: Deleted }
+  /manifest/apps/{id}/duplicate:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: duplicateApp
+      responses:
+        "201":
+          description: Clean copy without private records
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManifestApp" }
+  /manifest/apps/{id}/versions:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getVersions
+      responses:
+        "200":
+          description: Immutable version history
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/AppVersion" } }
+  /manifest/apps/{id}/rollback:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: rollbackApp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RollbackInput" }
+      responses:
+        "200":
+          description: New version with old definition, records preserved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManifestApp" }
+  /manifest/apps/{id}/action:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: runAppAction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RuntimeInput" }
+      responses:
+        "200":
+          description: Runtime data
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManifestApp" }
+  /manifest/apps/{id}/validate:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: validateApp
+      responses:
+        "200":
+          description: Definition validation and release gates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationReport" }
+  /manifest/apps/{id}/export:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: exportApp
+      responses:
+        "200":
+          description: Build source and package on demand
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExportResult" }
+  /manifest/apps/{id}/share:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: shareApp
+      responses:
+        "200":
+          description: Private definition-only link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShareResult" }
+    delete:
+      operationId: revokeShare
+      responses:
+        "204": { description: Link revoked }
+  /manifest/shared/{token}:
+    parameters:
+      - { name: token, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getSharedApp
+      responses:
+        "200":
+          description: Shared definition without user records
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SharedDefinition" }
+    post:
+      operationId: remixApp
+      responses:
+        "201":
+          description: New owned app
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManifestApp" }
+  /manifest/apps/{id}/calendar:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getAppCalendar
+      responses:
+        "200":
+          description: Live events from the signed-in owner's personal connection and granted app
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CalendarEvents" }
+    post:
+      operationId: createCalendarEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CalendarWriteInput" }
+      responses:
+        "200":
+          description: Prepare a confirmation or commit a confirmed event
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CalendarWriteResult" }
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+components:
+  schemas:
+    CalendarConnection:
+      type: object
+      required: [configured, connected, message]
+      properties:
+        configured: { type: boolean }
+        connected: { type: boolean }
+        account: { type: string }
+        connectionId: { type: string }
+        message: { type: string }
+    CalendarAuthorization:
+      type: object
+      required: [authorizationUrl]
+      properties:
+        authorizationUrl: { type: string }
+    CalendarDisconnect:
+      type: object
+      required: [message, revoked]
+      properties:
+        message: { type: string }
+        revoked: { type: boolean }
+    DictationInput:
+      type: object
+      required: [audio, consent, source]
+      properties:
+        audio: { type: string, format: binary, description: "At most 10 MiB and 120 seconds. SDK sources send 16 kHz mono signed 16-bit little-endian PCM in a WAV container." }
+        consent: { type: string, enum: [transcription-v1], description: "Explicit per-recording consent to transmit audio to the transcription provider." }
+        source: { type: string, enum: [browser, even-glasses, even-phone] }
+    DictationText:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+    JsonObject:
+      type: object
+      additionalProperties: true
+    Block:
+      type: object
+      required: [id, type, label]
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [text, counter, timer, checklist, form, calculation, navigation, collectionList, recordForm, aggregate] }
+        label: { type: string, maxLength: 40 }
+        text: { type: string, maxLength: 180 }
+        initial: { type: number }
+        step: { type: number }
+        duration: { type: number }
+        items: { type: array, items: { type: string } }
+        fields: { type: array, items: { $ref: "#/components/schemas/FormField" } }
+        operation: { type: string, enum: [sum, difference, product, quotient, average, rate_per_minute] }
+        operands: { type: array, items: { type: string } }
+        durationSource: { type: string }
+        target: { type: string }
+        visibleWhen: { $ref: "#/components/schemas/VisibilityCondition" }
+        collectionId: { type: string }
+        displayFields: { type: array, items: { type: string }, maxItems: 4 }
+        groupBy: { type: string }
+        aggregate: { type: string, enum: [count, sum, average, min, max, percent] }
+        aggregateField: { type: string }
+        filter: { $ref: "#/components/schemas/CollectionCondition" }
+        filters: { type: array, items: { $ref: "#/components/schemas/CollectionCondition" }, maxItems: 12 }
+        searchable: { type: boolean }
+        searchFields: { type: array, items: { type: string } }
+        filterFields: { type: array, items: { type: string } }
+        sort: { $ref: "#/components/schemas/CollectionSort" }
+        pageSize: { type: integer, minimum: 1, maximum: 50 }
+    CollectionSort:
+      type: object
+      required: [field, direction]
+      properties:
+        field: { type: string }
+        direction: { type: string, enum: [asc, desc] }
+    CollectionQuery:
+      type: object
+      properties:
+        text: { type: string, maxLength: 300 }
+        filters: { type: array, items: { $ref: "#/components/schemas/CollectionCondition" }, maxItems: 12 }
+        sort: { $ref: "#/components/schemas/CollectionSort" }
+        page: { type: integer, minimum: 1, maximum: 500 }
+        pageSize: { type: integer, minimum: 1, maximum: 50 }
+    VisibilityCondition:
+      type: object
+      required: [key, operator, value]
+      properties:
+        key: { type: string }
+        operator: { type: string, enum: [eq, gt, lt] }
+        value: {}
+    FormField:
+      type: object
+      required: [key, label, type]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        type: { type: string, enum: [text, number] }
+    CollectionField:
+      type: object
+      required: [key, label, type]
+      properties:
+        key: { type: string }
+        label: { type: string, maxLength: 40 }
+        type: { type: string, enum: [text, number, boolean, date, datetime, enum, relation] }
+        targetCollection: { type: string }
+        multiple: { type: boolean }
+        options:
+          type: array
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value: { type: string }
+              label: { type: string }
+    Collection:
+      type: object
+      required: [id, label, fields]
+      properties:
+        id: { type: string }
+        label: { type: string, maxLength: 40 }
+        fields: { type: array, items: { $ref: "#/components/schemas/CollectionField" }, minItems: 1, maxItems: 12 }
+    CollectionCondition:
+      type: object
+      required: [field, operator]
+      properties:
+        field: { type: string }
+        operator: { type: string, enum: [eq, ne, gt, gte, lt, lte, contains, before, after, on_or_before, on_or_after, overdue, upcoming, today] }
+        value: {}
+        days: { type: integer, minimum: 0, maximum: 3650 }
+    RuntimeRule:
+      type: object
+      required: [id, event, effect]
+      properties:
+        id: { type: string }
+        event: { type: string, enum: [record.created, record.updated, record.deleted, timer.completed] }
+        collectionId: { type: string }
+        blockId: { type: string }
+        when: { $ref: "#/components/schemas/CollectionCondition" }
+        effect: { type: string, enum: [warning, createRecord] }
+        message: { type: string, maxLength: 120 }
+        targetCollection: { type: string }
+        oncePerRecord: { type: boolean }
+        values:
+          type: object
+          additionalProperties:
+            type: object
+            required: [source]
+            properties:
+              source: { type: string, enum: [literal, event, block, today, now] }
+              value: {}
+              field: { type: string }
+              blockId: { type: string }
+    CollectionMigration:
+      type: object
+      required: [fromCollection, toCollection]
+      properties:
+        fromCollection: { type: string }
+        toCollection: { type: string }
+        fields: { type: object, additionalProperties: { type: string } }
+    AppScreen:
+      type: object
+      required: [id, title, blocks]
+      properties:
+        id: { type: string }
+        title: { type: string, maxLength: 32 }
+        blocks: { type: array, items: { $ref: "#/components/schemas/Block" } }
+    AppSpec:
+      type: object
+      required: [schemaVersion, name, description, category, screens, permissions]
+      properties:
+        schemaVersion: { type: integer, enum: [1, 2] }
+        name: { type: string, maxLength: 40 }
+        description: { type: string, maxLength: 240 }
+        category: { type: string, enum: [Productivity, Lifestyle, Work, Wellness, Utilities] }
+        screens: { type: array, items: { $ref: "#/components/schemas/AppScreen" } }
+        permissions: { type: array, items: { type: string, enum: [calendar.read, calendar.write] } }
+        timeZone: { type: string }
+        collections: { type: array, items: { $ref: "#/components/schemas/Collection" }, maxItems: 12 }
+        rules: { type: array, items: { $ref: "#/components/schemas/RuntimeRule" }, maxItems: 32 }
+        migrations: { type: array, items: { $ref: "#/components/schemas/CollectionMigration" }, maxItems: 12 }
+    ManifestApp:
+      type: object
+      required: [id, name, description, category, favorite, version, updatedAt, spec, records, permissions, conversation]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        category: { type: string }
+        favorite: { type: boolean }
+        version: { type: integer }
+        updatedAt: { type: string }
+        spec: { $ref: "#/components/schemas/AppSpec" }
+        records: { $ref: "#/components/schemas/JsonObject" }
+        permissions: { type: array, items: { type: string } }
+        conversation: { type: array, items: { $ref: "#/components/schemas/ChatMessage" } }
+    ChatMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role: { type: string, enum: [user, assistant] }
+        content: { type: string }
+    ComposeInput:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, minLength: 3, maxLength: 6000 }
+        appId: { type: string }
+        messages: { type: array, items: { $ref: "#/components/schemas/ChatMessage" } }
+    ComposeResult:
+      type: object
+      required: [kind, message]
+      properties:
+        kind: { type: string, enum: [clarification, created, edited] }
+        message: { type: string }
+        questions: { type: array, items: { type: string } }
+        app: { $ref: "#/components/schemas/ManifestApp" }
+    AppUpdate:
+      type: object
+      properties:
+        favorite: { type: boolean }
+        permissions: { type: array, items: { type: string, enum: [calendar.read, calendar.write] } }
+    RollbackInput:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+    RuntimeInput:
+      type: object
+      required: [action]
+      properties:
+        blockId: { type: string }
+        action: { type: string, enum: [increment, decrement, reset, start, pause, toggle, submit, recordCreate, recordUpdate, recordDelete, undo, dismissNotice, query, tick] }
+        actionId: { type: string }
+        query: { $ref: "#/components/schemas/CollectionQuery" }
+        collectionId: { type: string }
+        recordId: { type: string }
+        noticeId: { type: string }
+        index: { type: integer }
+        values: { $ref: "#/components/schemas/JsonObject" }
+    AppVersion:
+      type: object
+      required: [version, note, createdAt]
+      properties:
+        version: { type: integer }
+        note: { type: string }
+        createdAt: { type: string }
+    ValidationReport:
+      type: object
+      required: [valid, checks, hardwareVerified, simulatorVerified]
+      properties:
+        valid: { type: boolean }
+        checks: { type: array, items: { $ref: "#/components/schemas/ReleaseCheck" } }
+        hardwareVerified: { type: boolean }
+        simulatorVerified: { type: boolean }
+    ReleaseCheck:
+      type: object
+      required: [name, status, detail]
+      properties:
+        name: { type: string }
+        status: { type: string, enum: [pass, warning, blocked] }
+        detail: { type: string }
+    ExportResult:
+      type: object
+      required: [sourceUrl, packaged, releaseStages, report, message]
+      properties:
+        sourceUrl: { type: string }
+        packageUrl: { type: string }
+        packaged: { type: boolean }
+        releaseStages:
+          type: object
+          required: [packageReady, betaTested, approvedForPublication]
+          properties:
+            packageReady: { type: boolean }
+            betaTested: { type: boolean }
+            approvedForPublication: { type: boolean }
+        report: { $ref: "#/components/schemas/ValidationReport" }
+        message: { type: string }
+    ShareResult:
+      type: object
+      required: [path]
+      properties:
+        path: { type: string }
+    SharedDefinition:
+      type: object
+      required: [spec, version]
+      properties:
+        spec: { $ref: "#/components/schemas/AppSpec" }
+        version: { type: integer }
+    Template:
+      type: object
+      required: [id, name, description, prompt, category]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        prompt: { type: string }
+        category: { type: string }
+    LibrarySummary:
+      type: object
+      required: [apps, favorites, versions, userId]
+      properties:
+        apps: { type: integer }
+        favorites: { type: integer }
+        versions: { type: integer }
+        userId: { type: string }
+    PlatformStatus:
+      type: object
+      required: [ai, auth, calendar, hardware, simulator, sdk, display, roadmap]
+      properties:
+        ai: { type: string }
+        auth: { type: string }
+        calendar: { type: string }
+        hardware: { type: string }
+        simulator: { type: string }
+        sdk: { type: string }
+        display: { type: string }
+        roadmap: { type: array, items: { $ref: "#/components/schemas/ReleaseCheck" } }
+    CalendarEvents:
+      type: object
+      required: [events, source]
+      properties:
+        source: { type: string }
+        events: { type: array, items: { $ref: "#/components/schemas/CalendarEvent" } }
+        nextPageToken: { type: string }
+    CalendarEvent:
+      type: object
+      required: [id, summary, start, end]
+      properties:
+        id: { type: string }
+        summary: { type: string }
+        start: { type: string }
+        end: { type: string }
+        htmlLink: { type: string }
+    CalendarWriteInput:
+      type: object
+      properties:
+        summary: { type: string, maxLength: 150 }
+        start: { type: string }
+        end: { type: string }
+        confirmationToken: { type: string }
+    CalendarWriteResult:
+      type: object
+      required: [status, message]
+      properties:
+        status: { type: string, enum: [confirmation_required, created] }
+        message: { type: string }
+        confirmationToken: { type: string }
+        event: { $ref: "#/components/schemas/CalendarEvent" }
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+

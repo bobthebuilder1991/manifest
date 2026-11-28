@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 2,
+  "name": "Inventory Check",
+  "description": "Track equipment stock, condition and inspection dates.",
+  "category": "Utilities",
+  "permissions": [],
+  "timeZone": "America/New_York",
+  "collections": [
+    {
+      "id": "items",
+      "label": "Items",
+      "fields": [
+        { "key": "name", "label": "Item", "type": "text" },
+        { "key": "quantity", "label": "Quantity", "type": "number" },
+        {
+          "key": "condition",
+          "label": "Condition",
+          "type": "enum",
+          "options": [
+            { "value": "ready", "label": "Ready" },
+            { "value": "inspect", "label": "Needs inspection" },
+            { "value": "repair", "label": "Needs repair" }
+          ]
+        },
+        { "key": "inspection_date", "label": "Next inspection", "type": "date" }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "stock",
+      "title": "Stock",
+      "blocks": [
+        {
+          "id": "item_list",
+          "type": "collectionList",
+          "label": "Equipment",
+          "collectionId": "items",
+          "displayFields": ["name", "quantity", "condition"],
+          "searchable": true,
+          "searchFields": ["name", "condition"],
+          "filterFields": ["condition", "inspection_date"],
+          "sort": { "field": "name", "direction": "asc" },
+          "pageSize": 10
+        },
+        {
+          "id": "item_form",
+          "type": "recordForm",
+          "label": "Add or update item",
+          "collectionId": "items"
+        },
+        {
+          "id": "unit_total",
+          "type": "aggregate",
+          "label": "Units tracked",
+          "collectionId": "items",
+          "aggregate": "sum",
+          "aggregateField": "quantity"
+        }
+      ]
+    }
+  ],
+  "rules": []
+}

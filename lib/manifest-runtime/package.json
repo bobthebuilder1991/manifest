@@ -1,0 +1,10 @@
+{
+  "name": "@workspace/manifest-runtime",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "zod": "catalog:" },
+  "devDependencies": { "@types/node": "catalog:" },
+  "scripts": { "test": "node --experimental-strip-types --test src/*.test.ts" }
+}
