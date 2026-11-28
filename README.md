@@ -2,7 +2,7 @@
 
 **Imagine it. Speak it. Wear it. Share it.**
 
-Manifest is a phone companion for authoring structured, offline-capable web apps intended for Even Realities G2/R1. It uses conversational AI to draft a validated app definition, then exports standalone source and an official Even Hub `.ehpk` package. The runtime executes a constrained schema; it does not execute model-generated code.
+Manifest is a conversational wearable app creation platform for Even Realities G2/R1. Its phone companion lets people describe and refine structured, offline-capable wearable apps in everyday language without traditional coding. It uses conversational AI to draft a validated app definition, then exports standalone source and an official Even Hub `.ehpk` package. The runtime executes a constrained schema; it does not execute model-generated code.
 
 ## Hackathon project description
 
@@ -46,9 +46,23 @@ See `docs/SIMULATOR-LOCAL-DEMO.md` before recording simulator evidence. A build-
 
 Manifest is distributed under the MIT License. Copyright (c) 2026 Todd Sheridan. See [LICENSE](LICENSE).
 
-## Submission status
+## Hackathon submission status
 
-The local Git history begins on November 27, 2026; it does not establish earlier project-code history. The dependency manifest identifies third-party libraries and Even packages. The official hackathon submission still needs a public GitHub/GitLab/Bitbucket URL, an actual simulator-or-device demo video no longer than three minutes, a confirmed track, team registration and submission through DoraHacks. No submission has been made.
+The public MIT-licensed source is available at [github.com/bobthebuilder1991/manifest](https://github.com/bobthebuilder1991/manifest). Latest recorded engineering checks: 76 passed, 0 failed, 5 skipped. These are not physical-device or simulator-rendering results.
+
+### Development disclosure
+
+Available local Git history begins November 27, 2026, after the November 23 cutoff. This does not establish whether earlier project work existed; founder confirmation is pending. Third-party dependencies and official Even packages are identified in the dependency manifests.
+
+### Judge demonstration
+
+Follow [the judge workflow](docs/HACKATHON-DEMO-WORKFLOW.md) and [local simulator instructions](docs/SIMULATOR-LOCAL-DEMO.md). Describe an app, generate it, refine it conversationally, save and retrieve a record, then export a standalone `.ehpk`. Court Ledger and Inventory Check are example apps. ConnectIQ live Calendar authorization remains unverified.
+
+The qualifying official simulator or G2 demonstration video (maximum three minutes) is pending. Browser previews and package builds are not evidence of actual simulator rendering or physical-device operation. No final video URL is available yet.
+
+### Track and submission
+
+AI Assistants & Work is the proposed track. OpenAI powers companion authoring; eligibility and any required direct wearable service interaction remain unconfirmed. Team registration and DoraHacks submission are unverified. See [submission readiness](docs/HACKATHON-SUBMISSION-READINESS.md) for technical evidence and limitations.
 
 ## Official references
 
