@@ -6,7 +6,7 @@ import {
 } from "@evenrealities/even_hub_sdk";
 import type { AudioBridge } from "./even-audio-capture";
 import {createHudPainter,queueHudBridge} from "./hud-raster";
-import { AppSpecSchema, createScreenMenu, decodeEvenGesture, renderScreen,visualFromText,buildHudVisual, openCaptureSession, observeEvenTransport, projectEvenInput, safeTraceError, type HudTraceSink, type CaptureHost, type CaptureDiagnostic, type CaptureSession, type Records } from "@workspace/manifest-runtime";
+import { displaySpec, createScreenMenu, decodeEvenGesture, renderScreen,visualFromText,buildHudVisual, openCaptureSession, observeEvenTransport, projectEvenInput, safeTraceError, type HudTraceSink, type CaptureHost, type CaptureDiagnostic, type CaptureSession, type Records } from "@workspace/manifest-runtime";
 
 function sdkMenu(menu?: {menuItems:Array<{itemName:string;itemID:number}>}) {
   return menu?new MenuContainerProperty({menuItems:menu.menuItems.map(item=>new MenuItemProperty(item))}):undefined;
@@ -76,7 +76,7 @@ export async function connectEven(
   options: {onDiagnostic?: (diagnostic: CaptureDiagnostic) => void; signal?: AbortSignal; trace?: HudTraceSink; onMenuItem?:(itemID:number)=>void;
     menuOverride?:{menuItems:Array<{itemID:number;itemName:string}>}} = {},
 ):Promise<{update:(screenId?:string,focusLabel?:string,text?:string,svg?:string)=>Promise<void>;register:()=>Promise<void>;diagnose:()=>void;exit:()=>Promise<unknown>;disconnect:()=>void}> {
-  const spec=AppSpecSchema.parse(input);
+  const spec=displaySpec(input);
   const menu=createScreenMenu(spec);
   let timer:ReturnType<typeof setTimeout>;
   const bridge=await Promise.race([

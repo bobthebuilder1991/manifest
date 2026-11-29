@@ -10,10 +10,11 @@ import {createGlassesHub} from "../manifest/src/lib/glasses-hub-controller";
 import {AppSpecSchema,initializeRecords} from "../../lib/manifest-runtime/src/index.ts";
 const spec=AppSpecSchema.parse({schemaVersion:1,name:"Unfamiliar field tool",description:"A novel observation counter",category:"Utilities",permissions:[],
  screens:[{id:"observe",title:"Observe",blocks:[{id:"samples",type:"counter",label:"Samples",initial:0}]},{id:"summary",title:"Summary",blocks:[{id:"note",type:"text",label:"Notes",text:"Field notes"}]}]});
-function fixture(){
+function fixture(calendarRead=undefined){
  const app={id:"fixture-private",name:spec.name,spec,records:initializeRecords(spec),permissions:[],conversation:[],version:1};
  const apps=new Map(),calls=[];let decision={kind:"create",message:"Build privately",prompt:"A novel observation counter"},tick=1000,composeResult=null,routeResolve=null,composeWait=null;
  const services={
+  calendarRead,
   changed(){},listen(){calls.push(["listen"]);},exit:async()=>{calls.push(["exit"]);},
   list:async()=>[...apps.values()],get:async id=>{if(!apps.has(id))throw Error("not owner accessible");return structuredClone(apps.get(id));},
   route:async(command,active,pending,messages)=>{calls.push(["route",command,active,pending,messages]);if(routeResolve)return await new Promise(r=>{routeResolve=r;});return decision;},
@@ -116,6 +117,34 @@ test("host double-click remains one exit action and waits for an accepted manual
  finish();await f.hub.controller.settled();
  assert.ok(f.calls.findIndex(c=>c[0]==="exit")>f.calls.findIndex(c=>c[0]==="write-finished"));
  assert.equal(f.calls.filter(c=>c[0]==="write-start").length,1);
+});
+test("authorized legacy contacts app exposes a persistent Calendar and reads on selection without AI",async()=>{
+ let reads=0,owner="";
+ const f=fixture(async(id,range)=>{reads++;owner=id;assert.ok(range.timeMax>range.timeMin);return{events:[
+  {id:"meeting",summary:"A real-shape fixture meeting with a very long title ".repeat(6),start:"2026-11-30T15:00:00Z",end:"2026-11-30T15:15:00Z"},
+ ]};});
+ f.app.permissions=["calendar.read"];
+ f.app.spec=AppSpecSchema.parse({...spec,screens:["contacts","follow_ups","overdue"].map(id=>({
+  id,title:id,blocks:[{id:id+"_info",type:"text",label:"Info",text:"Saved contact view"}]}))});
+ f.apps.set(f.app.id,structuredClone(f.app));const before=JSON.stringify(f.apps.get(f.app.id));
+ await f.hub.choose("app:"+f.app.id);await f.hub.choose("screens");
+ assert.equal(reads,0);assert.equal(f.hub.state.choices.length,5);
+ const target=f.hub.state.choices.find(c=>c.label==="Calendar");assert.ok(target);
+ await f.hub.choose(target.id);await new Promise(r=>setTimeout(r,0));
+ assert.equal(reads,1);assert.equal(owner,f.app.id);assert.match(f.hub.frame().text,/fixture meeting/);
+ f.hub.gesture("click");assert.match(f.hub.frame().text,/DETAILS/);
+ f.hub.gesture("down");assert.match(f.hub.frame().text,/DETAILS 2/);
+ f.hub.gesture("double");assert.equal(f.hub.controller.view().screenId,"contacts");
+ assert.equal(f.calls.filter(c=>["action","route","plan","execute","exit"].includes(c[0])).length,0);
+ await f.hub.choose(target.id);await new Promise(r=>setTimeout(r,0));assert.equal(reads,2);
+ assert.equal(JSON.stringify(f.apps.get(f.app.id)),before,"no saved app or records migration/write");
+ f.hub.clear();assert.doesNotMatch(f.hub.frame().text,/fixture meeting/);
+});
+test("ungranted apps never expose a connected Calendar destination or call its service",async()=>{
+ let reads=0;const f=fixture(async()=>{reads++;throw Error("must not read");});
+ f.apps.set(f.app.id,structuredClone(f.app));await f.hub.choose("app:"+f.app.id);await f.hub.choose("screens");
+ assert.equal(f.hub.state.choices.some(c=>c.label==="Calendar"),false);
+ await f.hub.choose("screen:manifest_connected_calendar");assert.equal(reads,0);
 });
 `;
 await build({absWorkingDir:directory,stdin:{contents,resolveDir:directory,sourcefile:"glasses-hub-test.ts"},outfile,platform:"node",format:"esm",bundle:true});

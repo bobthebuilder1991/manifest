@@ -22,6 +22,8 @@ export type { SemanticPresentation, SemanticView, PresentationEvent } from "./se
 export { renderSemanticPresentation } from "./semantic-visual.ts";
 export { calendarPresentationModel, presentationForScreen } from "./semantic-adapter.ts";
 export type { CalendarPresentationData } from "./semantic-adapter.ts";
+export { connectedScreens, createConnectedCalendar, displaySpec } from "./connected-calendar.ts";
+export type { ConnectedCalendarRead, CalendarReadRange } from "./connected-calendar.ts";
 
 const key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/).refine(v => !["__proto__", "constructor", "prototype"].includes(v), "Reserved identifier");
 const finite = z.number().finite().min(-1e12).max(1e12);

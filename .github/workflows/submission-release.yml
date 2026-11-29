@@ -14,7 +14,7 @@ jobs:
     permissions:
       contents: write
     env:
-      RELEASE_TAG: hackathon-2026-11-29-final
+      RELEASE_TAG: hackathon-2026-11-29-calendar
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -32,6 +32,13 @@ jobs:
         run: |
           python3 scripts/test_release_source_zip.py
           node scripts/test-native-hub-build.mjs
+      - name: Verify connected Calendar and SDK navigation with safe fixtures
+        run: |
+          pnpm --filter @workspace/manifest-runtime test
+          pnpm --filter @workspace/api-server test:hub
+          node artifacts/api-server/connected-calendar-ui-test.mjs
+          node artifacts/api-server/calendar-command-ui-test.mjs
+          pnpm --filter @workspace/api-server test:hud
       - name: Build public package and exact sanitized source archive
         run: |
           node scripts/build-native-hub.mjs
@@ -56,7 +63,7 @@ jobs:
           GH_REPO: bobthebuilder1991/manifest
         run: |
           gh release create "$RELEASE_TAG" --draft --target "$GITHUB_SHA" \
-            --title "Manifest hackathon submission — November 29, 2026" \
+            --title "Manifest hackathon submission — persistent Calendar" \
             --notes-file docs/SUBMISSION-DOWNLOADS.md \
             generated-artifacts/submission-release/Manifest-source-code.zip \
             generated-artifacts/submission-release/Manifest-Hub.ehpk \

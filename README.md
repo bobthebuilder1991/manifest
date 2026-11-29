@@ -31,7 +31,7 @@ manual republish and exact Windows tests](docs/NATIVE-HUB-PAIRING.md).
 
 ## Submission downloads
 
-The [final submission release](https://github.com/bobthebuilder1991/manifest/releases/tag/hackathon-2026-11-29-final)
+The [current submission release](https://github.com/bobthebuilder1991/manifest/releases/tag/hackathon-2026-11-29-calendar)
 provides the sanitized source ZIP, official `Manifest-Hub.ehpk`, app manifest,
 24px icon, privacy notice and SHA-256 checksums. See
 [release contents, reproduction and safety boundaries](docs/SUBMISSION-DOWNLOADS.md).

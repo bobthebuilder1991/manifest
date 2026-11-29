@@ -1,12 +1,14 @@
 // Trusted source template. AI output is written to definition.json, never interpolated into executable source.
 export const standaloneMain = `
-import {AppSpecSchema,applyAction,getBlockValue,isVisible,renderScreen,initializeRecords,activeWarnings,canUndo,queryCollection,hasPendingTimerEffects,createHudController,createScreenMenu,openCaptureSession,createHudTrace,observeEvenTransport,safeTraceError,timerButtonLabel,validateRuntimeCommandPlan,executeRuntimeCommand,hasEvenHost,createPresentationController,renderSemanticPresentation,presentationForScreen,decodeEvenGesture} from "./runtime";
+import {AppSpecSchema,applyAction,getBlockValue,isVisible,renderScreen,initializeRecords,activeWarnings,canUndo,queryCollection,hasPendingTimerEffects,createHudController,createScreenMenu,openCaptureSession,createHudTrace,observeEvenTransport,safeTraceError,timerButtonLabel,validateRuntimeCommandPlan,executeRuntimeCommand,hasEvenHost,createPresentationController,renderSemanticPresentation,presentationForScreen,decodeEvenGesture,connectedScreens,createConnectedCalendar} from "./runtime";
 import definition from "../definition.json";
+import connectedCapabilities from "../connected-capabilities.json";
 import manifest from "../app.json";
 import {waitForEvenAppBridge,TextContainerProperty,TextContainerUpgrade,CreateStartUpPageContainer,RebuildPageContainer,MenuContainerProperty,MenuItemProperty} from "@evenrealities/even_hub_sdk";
 import {ImageContainerProperty,ImageRawDataUpdate,ImageRawDataUpdateResult} from "@evenrealities/even_hub_sdk";
 import {createHudPainter,queueHudBridge} from "./hud-raster";
-const spec=AppSpecSchema.parse(definition);
+const projection=connectedScreens(AppSpecSchema.parse(definition),connectedCapabilities.calendarRead?["calendar.read"]:[]);
+const spec=projection.spec;
 const storageKey="manifest:"+manifest.package_id;
 let records={};
 let localRecordsLoaded=false;
@@ -31,6 +33,13 @@ traceDetails.append(traceSummary,traceOutput,button("Clear trace",()=>trace.clea
   trace.add("subscription.check",{sdkSubscription:Boolean(pageSession),rawHookCurrent:transportObserver?.current()??false,bridgeMatches:window.EvenAppBridge===bridge});
 }));
 document.body.append(traceDetails);trace.subscribe(()=>traceOutput.value=trace.json());
+// Standalone has no inherited OAuth session. Shared read UI fails explicitly
+// until an owner configures an authenticated service; never embed owner tokens.
+const connectedCalendar=createConnectedCalendar({changed:()=>paint()});
+function syncCalendar(){
+  if(controller.view().screenId===projection.calendarScreenId)connectedCalendar.enter(manifest.package_id);
+  else if(connectedCalendar.key)connectedCalendar.leave(false);
+}
 const controller=createHudController({spec:()=>spec,records:()=>records,drafts:()=>drafts,
   clearDraft:id=>delete drafts[id],execute:input=>act(input,true),changed:()=>paint(),exit:()=>pageSession?.exit()??"preview",trace:trace.add});
 const screenMenu=createScreenMenu(spec);
@@ -38,11 +47,16 @@ let presentation=null,presentationOpened=0,presentationTouched=0;
 function closePresentation(){presentation=null;lastText="";void updateHud();}
 function displayFrame(){
   const frame=controller.view();
+  const calendarView=connectedCalendar.view();
+  if(calendarView)return {...frame,text:calendarView.text,visual:renderSemanticPresentation(calendarView)};
   if(!presentation)return frame;
   const view=presentation.view();
   return {...frame,text:view.text,visual:renderSemanticPresentation(view)};
 }
 const gesture=kind=>{
+  const calendarEffect=connectedCalendar.gesture(kind);
+  if(calendarEffect==="handled")return Promise.resolve();
+  if(calendarEffect==="close"){controller.selectScreen(spec.screens[0].id);return Promise.resolve();}
   if(presentation){
     presentationTouched=Date.now();
     const effect=presentation.gesture(kind);
@@ -165,6 +179,7 @@ function button(text,fn){
 }
 function showScreen(id){presentation=null;controller.selectScreen(id)}
 function paint(){
+  syncCalendar();
   root.replaceChildren();
   liveLists=[];
   document.title=spec.name;
@@ -403,7 +418,7 @@ async function connect(){
       onEvent:event=>{
         if(event?.menuItemClickEvent)presentation=null;
         const input=decodeEvenGesture(event);
-        (presentation&&input?gesture(input):controller.event(event)).catch(err=>status.textContent=err.message);
+        (input?gesture(input):controller.event(event)).catch(err=>status.textContent=err.message);
       },
       onDiagnostic:d=>{
         if(attempt!==connectionAttempt)return;

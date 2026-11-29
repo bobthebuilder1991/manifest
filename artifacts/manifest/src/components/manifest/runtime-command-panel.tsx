@@ -42,6 +42,8 @@ export function RuntimeCommandPanel({appId,screenId,disabled,onSaved,onNavigate,
     setError("");setMessage("");
     try{
       const result=await execute.mutateAsync({id:appId,data:{planToken:review.planToken,confirmed:true}});
+      if(result.calendarPresentation?.kind==="eventCreated"&&result.calendarPresentation.verifiedSaved)
+        window.dispatchEvent(new window.CustomEvent("manifest:calendar-updated",{detail:{appId}}));
       onSaved(result.app);onNavigate(result.finalScreenId);
       if(review.steps.some(s=>s.kind==="calendarCreate"||s.kind==="calendarRead")){
         setCalendarResult(result.calendarPresentation?calendarPresentationModel(result.calendarPresentation):null);

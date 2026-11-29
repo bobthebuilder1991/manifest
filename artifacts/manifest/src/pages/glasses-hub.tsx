@@ -28,6 +28,7 @@ export default function GlassesHub({native}:{native?:{microphoneConsent:boolean;
     execute:(id,planToken,confirmed)=>executeHostedRuntimeCommand(id,{planToken,confirmed,...(!confirmed?{cancelled:true}:{})}),
     action:async(id,input)=>(await runAppAction(id,input)).records,
     validate:validateApp,prepare:exportApp,
+    calendarRead:(id,range,signal)=>getAppCalendar(id,range,{signal}),
     changed:()=>{if(mounted.current&&core.current)redraw(n=>n+1);},listen:()=>{void start();},
     exit:async()=>{await cancelAudio();return session.current?.exit();},
     agenda:async model=>{

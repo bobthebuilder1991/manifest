@@ -1,10 +1,14 @@
 # Final submission downloads
 
-[GitHub release](https://github.com/bobthebuilder1991/manifest/releases/tag/hackathon-2026-11-29-final)
+[GitHub release](https://github.com/bobthebuilder1991/manifest/releases/tag/hackathon-2026-11-29-calendar)
 
-- [Complete sanitized source ZIP](https://github.com/bobthebuilder1991/manifest/releases/download/hackathon-2026-11-29-final/Manifest-source-code.zip)
-- [Official Manifest Hub package](https://github.com/bobthebuilder1991/manifest/releases/download/hackathon-2026-11-29-final/Manifest-Hub.ehpk)
-- [Checksums](https://github.com/bobthebuilder1991/manifest/releases/download/hackathon-2026-11-29-final/SHA256SUMS.txt)
+- [Complete sanitized source ZIP](https://github.com/bobthebuilder1991/manifest/releases/download/hackathon-2026-11-29-calendar/Manifest-source-code.zip)
+- [Official Manifest Hub package](https://github.com/bobthebuilder1991/manifest/releases/download/hackathon-2026-11-29-calendar/Manifest-Hub.ehpk)
+- [Checksums](https://github.com/bobthebuilder1991/manifest/releases/download/hackathon-2026-11-29-calendar/SHA256SUMS.txt)
+
+This revision adds a persistent permission-driven Calendar screen. See
+[Calendar navigation and native test steps](https://github.com/bobthebuilder1991/manifest/blob/main/docs/PERSISTENT-CALENDAR.md).
+The earlier `hackathon-2026-11-29-final` release remains a separate fallback.
 - App manifest, 24px icon and privacy notice are separate assets on the same release.
 
 The release workflow is **manual only**. These are GitHub source/package

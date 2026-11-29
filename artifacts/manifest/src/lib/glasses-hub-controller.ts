@@ -2,6 +2,7 @@ import {
   AppSpecSchema,createHubGate,createHudController,buildHudVisual,visualFromText,
   createPresentationController,renderSemanticPresentation,calendarPresentationModel,
   presentationExpired,type Records,type HudGesture,type SemanticPresentation,
+  connectedScreens,createConnectedCalendar,type ConnectedCalendarRead,
 } from "@workspace/manifest-runtime";
 import type {ManifestApp,HubDecision,ComposeInput,ComposeResult,RuntimeCommandPlan,RuntimeCommandExecutionResult,RuntimeInput,ValidationReport,ExportResult,ChatMessage} from "@workspace/api-client-react";
 
@@ -20,6 +21,7 @@ export type HubServices={
   validate:(id:string)=>Promise<ValidationReport>;prepare:(id:string)=>Promise<ExportResult>;
   changed:()=>void;listen:()=>void;exit:()=>Promise<unknown>;now?:()=>number;
   agenda?:(presentation:SemanticPresentation)=>Promise<SemanticPresentation>;
+  calendarRead?:ConnectedCalendarRead;
 };
 const choice=(id:string,label:string)=>({id,label});
 function pages(lines:string[]){
@@ -39,8 +41,15 @@ export function createGlassesHub(services:HubServices){
   let generation=0,detailOpened=0,detailTouched=0;
   const now=services.now??Date.now;
   let actionTail:Promise<unknown>=Promise.resolve();
-  const appController=createHudController({spec:()=>AppSpecSchema.parse(state.active?.spec??HUB_SPEC),records:()=>state.active?.records as Records??{},
-    drafts:()=>({}),now:()=>now(),changed:()=>services.changed(),exit:services.exit,
+  const connectedCalendar=createConnectedCalendar({read:services.calendarRead,changed:()=>services.changed(),now});
+  const appProjection=()=>connectedScreens(AppSpecSchema.parse(state.active?.spec??HUB_SPEC),state.active?.permissions??[]);
+  function syncCalendar(){
+    const target=appProjection().calendarScreenId;
+    if(state.mode==="app"&&state.active&&target&&appController.view().screenId===target)connectedCalendar.enter(state.active.id);
+    else if(connectedCalendar.key)connectedCalendar.leave(false);
+  }
+  const appController=createHudController({spec:()=>appProjection().spec,records:()=>state.active?.records as Records??{},
+    drafts:()=>({}),now:()=>now(),changed:()=>{syncCalendar();services.changed();},exit:services.exit,
     execute:async input=>{
       if(!state.active)throw Error("No active app.");
       const operation=services.action(state.active.id,input as RuntimeInput);actionTail=operation.catch(()=>{});
@@ -48,7 +57,7 @@ export function createGlassesHub(services:HubServices){
       if(state.active)state.active={...state.active,records};services.changed();
     },
   });
-  function emit(){state.selected=Math.max(0,Math.min(state.selected,state.choices.length-1));services.changed();}
+  function emit(){syncCalendar();state.selected=Math.max(0,Math.min(state.selected,state.choices.length-1));services.changed();}
   function notice(title:string,lines:string[],extra:HubChoice[]=[]){
     state.mode="notice";state.heading=title;state.lines=lines;state.selected=0;
     state.choices=[...extra,choice("notice-details","Read full result"),choice("speak","Speak"),...(state.active?[choice("resume","Resume app")]:[]),choice("home","Manifest Hub")];emit();
@@ -111,7 +120,8 @@ export function createGlassesHub(services:HubServices){
   let calendarResult:SemanticPresentation|undefined;
   async function operate(intent:HubDecision){
     const version=generation,app=await services.get(intent.appId!);if(version!==generation)return;AppSpecSchema.parse(app.spec);state.active=app;
-    const screen=appController.view().screenId;
+    const selected=appController.view().screenId;
+    const screen=app.spec.screens.some(s=>s.id===selected)?selected:app.spec.screens[0]!.id;
     const plan=await services.plan(app.id,intent.prompt!,screen);
     if(version!==generation)return;
     if(plan.status!=="ready"||!plan.planToken){notice("Please clarify",[plan.message,...(plan.question?[plan.question]:[])]);return;}
@@ -180,11 +190,12 @@ export function createGlassesHub(services:HubServices){
     if(id==="previous-review"){state.reviewPage--;review();return;}
     if(id==="home"&&pending){await work(async()=>{await cancel();home();});return;}
     await work(async()=>{
+      if(id==="screens"||id.startsWith("screen:"))detail=undefined;
       if(id.startsWith("app:"))await launch(id.slice(4));
       else if(id==="notice-details")detail=createPresentationController({kind:"list",title:state.heading,items:[{
         id:"notice",title:state.heading,fields:state.lines.map((line,i)=>({label:String(i+1),value:line})),
       }]});
-      else if(id.startsWith("screen:")){appController.selectScreen(id.slice(7));state.mode="app";}
+      else if(id.startsWith("screen:")){state.mode="app";appController.selectScreen(id.slice(7));}
       else if(id==="home")home();
       else if(id==="library")await refreshLibrary();
       else if(id==="resume"&&state.active){state.mode="app";state.heading=state.active.name;state.choices=[];}
@@ -201,7 +212,7 @@ export function createGlassesHub(services:HubServices){
       }else if(id==="calendar"&&calendarResult){detail=createPresentationController(calendarResult);detailOpened=detailTouched=now();}
       else if(id==="screens"&&state.active){
         state.mode="screens";state.heading="App screens";state.lines=[];
-        state.choices=AppSpecSchema.parse(state.active.spec).screens.map(s=>choice("screen:"+s.id,s.title));state.choices.push(choice("resume","Back to app"));state.selected=0;
+        state.choices=appProjection().spec.screens.map(s=>choice("screen:"+s.id,s.title));state.choices.push(choice("resume","Back to app"));state.selected=0;
       }
     });
   }
@@ -223,9 +234,14 @@ export function createGlassesHub(services:HubServices){
       });
     },
     gesture(gesture:HudGesture){
-      if(gesture==="double"){detail=undefined;const old=pending;pending=undefined;void old?.cancel?.().catch(()=>{});
+      if(gesture==="double"){connectedCalendar.leave(false);detail=undefined;const old=pending;pending=undefined;void old?.cancel?.().catch(()=>{});
         if(state.mode==="app")void appController.gesture("double");else void services.exit();return;}
       if(gate.busy()||state.phase!=="idle")return;
+      const calendarEffect=connectedCalendar.gesture(gesture);
+      if(calendarEffect){
+        if(calendarEffect==="close")appController.selectScreen(appProjection().spec.screens[0]!.id);
+        emit();return;
+      }
       if(detail){
         detailTouched=now();
         const effect=detail.gesture(gesture);
@@ -252,7 +268,9 @@ export function createGlassesHub(services:HubServices){
         return{text,svg:visualFromText(text).svg,label:state.phase==="recording"?"Stop and transcribe":state.phase};
       }
       if(state.mode==="app"&&state.active&&state.phase==="idle"){
-        const view=appController.view(),spec=AppSpecSchema.parse(state.active.spec);
+        const calendarView=connectedCalendar.view();
+        if(calendarView)return{text:calendarView.text,svg:renderSemanticPresentation(calendarView).svg,label:calendarView.actionLabel};
+        const view=appController.view(),spec=appProjection().spec;
         return{text:view.text,svg:buildHudVisual(spec,state.active.records as Records,view.screenId,{focusLabel:view.focusLabel}).svg,label:view.focusLabel};
       }
       const windowStart=Math.max(0,state.selected-1);
@@ -261,6 +279,6 @@ export function createGlassesHub(services:HubServices){
         state.choices.length?`${state.selected+1}/${state.choices.length} · Up/down · Click`:"",state.error].filter(Boolean).join("\n");
       return{text,svg:visualFromText(text).svg,label:state.choices[state.selected]?.label??state.phase};
     },
-    clear(){generation++;gate.invalidate();const old=pending;pending=undefined;void old?.cancel?.().catch(()=>{});detail=undefined;calendarResult=undefined;thread=[];state.error="";home();},
+    clear(){generation++;connectedCalendar.leave(false);gate.invalidate();const old=pending;pending=undefined;void old?.cancel?.().catch(()=>{});detail=undefined;calendarResult=undefined;thread=[];state.error="";home();},
   };
 }

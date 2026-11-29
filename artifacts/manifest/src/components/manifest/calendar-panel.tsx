@@ -64,7 +64,8 @@ export function CalendarPanel({ app }: { app: ManifestApp }) {
   function confirm() {
     if (!pendingConfirm?.res.confirmationToken) return;
     write.mutate({ id: app.id, data: { confirmationToken: pendingConfirm.res.confirmationToken } }, {
-      onSuccess: (res) => { setPendingConfirm(null); setWriteMsg(res.message); setSummary(""); setStart(""); setEnd(""); if (fetchOn) cal.refetch(); },
+      onSuccess: (res) => { setPendingConfirm(null); setWriteMsg(res.message); setSummary(""); setStart(""); setEnd(""); if (fetchOn) cal.refetch();
+        if(res.status==="created")window.dispatchEvent(new window.CustomEvent("manifest:calendar-updated",{detail:{appId:app.id}})); },
       onError: (err) => { setPendingConfirm(null); setWriteErr(errMsg(err)); },
     });
   }

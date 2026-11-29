@@ -1,7 +1,7 @@
 {
-  "workspaceBaseCommit": "672d6fc803ddd5a056307f9fab75ec8372727103",
+  "workspaceBaseCommit": "e90d1f38110bf67ac39c00f6a381a3747af5a441",
   "workingTreeChanges": [],
-  "sourceFilesCopied": 442,
+  "sourceFilesCopied": 446,
   "gitHistoryIncluded": false,
   "privateUserDataIncluded": false,
   "note": "Source-only snapshot with placeholder .env.example and hardened public ignore rules."

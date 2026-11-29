@@ -187,7 +187,7 @@ export default function Studio() {
 
       <ErrorBoundary resetKey={`${id}:${a.version}`} FallbackComponent={RuntimeRecovery}>
       {def.ok?<RuntimePlayer
-        spec={a.spec} records={records} onAction={onAction} pendingBlock={pendingBlock}
+        spec={a.spec} permissions={a.permissions} records={records} onAction={onAction} pendingBlock={pendingBlock}
         appId={id} onCommandSaved={next=>{qc.setQueryData(getGetAppQueryKey(id),next);}}
         modeTone={mode === "server" ? "server" : "local"}
         modeLabel={mode === "server" ? "Account" : "Local only"}

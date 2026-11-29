@@ -7,7 +7,7 @@ const cache = new WeakMap<object, RT.AppSpec>();
 export function rs(spec: AppSpec): RT.AppSpec {
   const hit = cache.get(spec);
   if (hit) return hit;
-  const out = RT.AppSpecSchema.parse(spec);
+  const out = RT.displaySpec(spec);
   cache.set(spec, out);
   return out;
 }

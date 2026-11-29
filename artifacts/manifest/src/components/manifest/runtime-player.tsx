@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus, RotateCcw, Play, Pause, Check, ChevronRight, Glasses, Unplug, Loader2 } from "lucide-react";
-import type { AppSpec, Block, RuntimeInput } from "@workspace/api-client-react";
+import { getAppCalendar, type AppSpec, type Block, type RuntimeInput } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { HudPreview } from "./hud-preview";
 import { activeWarnings, blockValue, canUndo, checklistChecked, formatValue, render, timerRunning, visible, type Records } from "@/lib/runtime";
 import { bridgeAvailable, connectWithTimeout, type EvenSession, type Gesture } from "@/lib/bridge";
 import { cn } from "@/lib/utils";
-import { createHudController, createHudTrace, hasPendingTimerEffects, timerButtonLabel,presentationForScreen, type HudTraceSink, type HudDrafts, type CaptureDiagnostic } from "@workspace/manifest-runtime";
+import { createHudController, createHudTrace, hasPendingTimerEffects, timerButtonLabel,presentationForScreen, connectedScreens, createConnectedCalendar, renderSemanticPresentation, type HudTraceSink, type HudDrafts, type CaptureDiagnostic } from "@workspace/manifest-runtime";
 import {useHudPresentation} from "./use-hud-presentation";
 import { rs } from "@/lib/runtime";
 import { CollectionQueryControls } from "./collection-query-controls";
@@ -25,13 +25,21 @@ type Props = {
   allowHardware?: boolean;
   appId?: string;
   onCommandSaved?: (app:ManifestApp)=>void;
+  permissions?: string[];
 };
 
-export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel, modeTone, modeDetail, allowHardware = true,appId,onCommandSaved }: Props) {
+export function RuntimePlayer({ spec: definition, records, onAction, pendingBlock, modeLabel, modeTone, modeDetail, allowHardware = true,appId,onCommandSaved,permissions=[] }: Props) {
+  const projection=useMemo(()=>connectedScreens(rs(definition),modeTone==="server"&&appId?permissions:[]),[definition,permissions.join(","),modeTone,appId]);
+  const spec=projection.spec as AppSpec;
   const screens = spec.screens ?? [];
   const [now, setNow] = useState(Date.now());
   const presentation=useHudPresentation(appId);
   const [, redraw] = useState(0);
+  const calendarRef=useRef<ReturnType<typeof createConnectedCalendar>|null>(null);
+  if(!calendarRef.current)calendarRef.current=createConnectedCalendar({
+    read:(id,range,signal)=>getAppCalendar(id,range,{signal}),changed:()=>redraw(n=>n+1),
+  });
+  const connectedCalendar=calendarRef.current;
   const drafts = useRef<HudDrafts>({});
   const specRef = useRef(spec); specRef.current=spec;
   const actionRef = useRef(onAction); actionRef.current=onAction;
@@ -58,6 +66,24 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
   });
   const controller=controllerRef.current;
   const hud=controller.view();
+  const isCalendar=hud.screenId===projection.calendarScreenId;
+  useEffect(()=>{
+    if(isCalendar&&appId&&modeTone==="server")connectedCalendar.enter(appId);
+    else if(connectedCalendar.key)connectedCalendar.leave();
+  },[isCalendar,appId,modeTone,permissions.join(",")]);
+  useEffect(()=>{
+    const updated=(event:Event)=>{if((event as CustomEvent).detail?.appId===appId&&connectedCalendar.key)connectedCalendar.refresh();};
+    window.addEventListener("manifest:calendar-updated",updated);
+    return()=>window.removeEventListener("manifest:calendar-updated",updated);
+  },[appId]);
+  useEffect(()=>{
+    const timer=setInterval(()=>{if(connectedCalendar.key)redraw(n=>n+1);},1000);
+    const hidden=()=>{if(document.visibilityState==="hidden"&&connectedCalendar.key){connectedCalendar.leave();controller.selectScreen(specRef.current.screens[0]!.id);}};
+    document.addEventListener("visibilitychange",hidden);
+    return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",hidden);connectedCalendar.leave(false);};
+  },[]);
+  const calendarView=isCalendar?connectedCalendar.view():undefined;
+  const calendarVisual=calendarView?renderSemanticPresentation(calendarView):undefined;
   useEffect(()=>{presentation.close();},[hud.screenId]);
   const screen = screens.find((s) => s.id === hud.screenId) ?? screens[0];
   const setScreenId=(id:string)=>{presentation.close();controller.selectScreen(id);};
@@ -86,6 +112,9 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
   const [hwState, setHwState] = useState<"idle" | "connecting" | "error">("idle");
   sessionRef.current=session;
   const onGesture = (g: Gesture) => {
+    const effect=connectedCalendar.gesture(g);
+    if(effect==="close"){controller.selectScreen(screens[0]!.id);return;}
+    if(effect==="handled")return;
     // Overlay consumes ordinary gestures only. Double press keeps official host semantics.
     if(presentation.gesture(g))return;
     void controller.gesture(g);
@@ -93,10 +122,10 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
 
   useEffect(() => {
     if (session && capture?.phase !== "disconnected" && capture?.phase !== "error")
-      session.update(hud.screenId,presentation.view?.actionLabel??hud.focusLabel,presentation.view?.text??hud.text,presentation.visual?.svg??hud.visual.svg).catch((e) => {
+      session.update(hud.screenId,calendarView?.actionLabel??presentation.view?.actionLabel??hud.focusLabel,calendarView?.text??presentation.view?.text??hud.text,calendarVisual?.svg??presentation.visual?.svg??hud.visual.svg).catch((e) => {
         if(sessionRef.current===session)setHwError(e instanceof Error?e.message:"Display update failed");
       });
-  }, [session,hud.screenId,hud.focusLabel,hud.text,hud.visual.key,presentation.visual?.key,capture?.phase]);
+  }, [session,hud.screenId,hud.focusLabel,hud.text,hud.visual.key,presentation.visual?.key,calendarVisual?.key,capture?.phase]);
   // A true definition change invalidates the native layout/session. Ordinary
   // server record responses must not disconnect a working SDK subscription.
   const definitionKey=JSON.stringify(spec);
@@ -121,6 +150,7 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
           if(connectionId.current!==attempt)return;
           setCapture(d);
           if(d.phase==="disconnected"){
+            connectedCalendar.leave();
             presentation.close();
             controller.suspend();
             setHwError("Native session ended. Reconnect; if the host closed the app, reopen it first.");
@@ -138,7 +168,7 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
     }
   }
 
-  const hudText=presentation.view?.text??hud.text;
+  const hudText=calendarView?.text??presentation.view?.text??hud.text;
   const warnings=activeWarnings(spec as never,records,now);
   const blocks = useMemo(() => (screen?.blocks ?? []).filter((b) => visible(b, records)), [screen, records]);
 
@@ -151,7 +181,16 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
   return (
     <div className="grid min-w-0 grid-cols-1 gap-6 [overflow-wrap:anywhere]">
       <div className="min-w-0">
-        <HudPreview text={hudText} visual={presentation.visual??hud.visual} caption={`Running · ${screen?.title ?? ""}`} />
+        <HudPreview text={hudText} visual={calendarVisual??presentation.visual??hud.visual} caption={`Running · ${screen?.title ?? ""}`} />
+        {isCalendar&&<div className="my-3 flex flex-wrap gap-2" data-testid="connected-calendar-controls">
+          <Button size="sm" variant="outline" onClick={()=>onGesture("up")}>Previous</Button>
+          <Button size="sm" variant="outline" disabled={connectedCalendar.busy} onClick={()=>onGesture("click")}>{connectedCalendar.busy?"Loading Calendar…":calendarView?.actionLabel??"Open"}</Button>
+          <Button size="sm" variant="outline" onClick={()=>onGesture("down")}>Next</Button>
+          <Button size="sm" variant="outline" disabled={connectedCalendar.busy} onClick={()=>connectedCalendar.refresh()}>Refresh</Button>
+          <Button size="sm" variant="ghost" onClick={()=>{connectedCalendar.leave();controller.selectScreen(screens[0]!.id);}}>Back to app</Button>
+          {connectedCalendar.error&&<p role="alert" className="w-full text-sm text-destructive">{connectedCalendar.error}</p>}
+          <p className="w-full text-xs text-muted-foreground">Selecting Calendar displays a private snapshot with its read time. Today through the next year; up/down selects events and the next page. Click opens full details. Clears after 60 seconds idle or five minutes total. Re-enter or refresh for current events.</p>
+        </div>}
         {presentation.active?<div className="my-3 flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={()=>presentation.gesture("up")}>Previous</Button>
           <Button variant="outline" size="sm" disabled={presentation.busy} onClick={()=>presentation.gesture("click")}>{presentation.busy?"Loading authorized agenda…":presentation.view?.actionLabel}</Button>
@@ -163,7 +202,7 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
           const model=presentationForScreen(rs(spec),records,hud.screenId,Date.now());
           if(model)presentation.show(model);
         }} disabled={!!pendingBlock||hud.busy||!presentationForScreen(rs(spec),records,hud.screenId,now)}>Explore this screen’s data</Button>}
-        {appId&&onCommandSaved&&<RuntimeCommandPanel appId={appId} screenId={hud.screenId}
+        {appId&&onCommandSaved&&<RuntimeCommandPanel appId={appId} screenId={isCalendar?screens[0]!.id:hud.screenId}
           disabled={modeTone!=="server"||!!pendingBlock||hud.busy} onSaved={onCommandSaved} onNavigate={setScreenId} onCalendarHud={presentation.show}
           beforeRecording={source=>{
             // A dictation startup page must not compete with the runtime capture owner.
