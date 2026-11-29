@@ -1,0 +1,68 @@
+{
+  "date": "2026-11-29",
+  "scope": "Final submission freeze; no production deployment or user Calendar writes",
+  "tests": {
+    "sharedRuntime": { "passed": 136, "failed": 0, "skipped": 0 },
+    "apiIntegration": { "passed": 28, "failed": 0, "skipped": 5 },
+    "hubController": { "passed": 11, "failed": 0, "skipped": 0 },
+    "sdkAndExport": { "passed": 10, "failed": 0, "skipped": 0 },
+    "audio": { "passed": 10, "failed": 0, "skipped": 1 },
+    "calendarReactDom": { "passed": 4, "failed": 0, "skipped": 0 },
+    "semanticHudReactDom": { "passed": 5, "failed": 0, "skipped": 0 },
+    "betaPolicy": { "passed": 3, "failed": 0, "skipped": 0 },
+    "total": { "passed": 207, "failed": 0, "skipped": 6 },
+    "liveProviderRequestsEnabled": false
+  },
+  "checks": {
+    "workspaceTypecheck": "passed",
+    "fullProductionBuild": "passed",
+    "cleanExtractedSourceInstall": "passed: offline frozen lockfile, lifecycle scripts disabled",
+    "cleanExtractedSourceBuild": "passed; only documentation changed afterward",
+    "simulatorBuildOnly": "passed after repairing stale harness file copying",
+    "officialSdkVersion": "0.0.16",
+    "officialCliVersion": "0.2.0",
+    "officialSimulatorVersion": "0.9.5",
+    "officialFreshGeneratedAppPackage": "passed in SDK/export suite",
+    "explicitOfficialPack": {
+      "passed": true,
+      "fixtureOnly": true,
+      "bytes": 178457,
+      "minAppVersion": "2.2.10",
+      "sha256": "065c33aee2e890198376f8cd6302248228fb88873adda9941e175b406b43eb4e"
+    },
+    "developerAccountSelfCheck": "not authenticated; owner login required",
+    "namespaceAvailability": "not verified",
+    "portalStoreAssets": "owner review required; generated previews are not native captures",
+    "warnings": [
+      "Frontend main bundle approximately 835 KB; nonfatal chunk-size warning",
+      "Existing nonfatal Rollup source-map/pure-annotation warnings"
+    ]
+  },
+  "security": {
+    "dependencyVulnerabilities": 0,
+    "staticCodeFindings": 0,
+    "privacyFindings": 0,
+    "secretScan": "Sanitized source and independently extracted archive passed Gitleaks with no findings; final archive checksum accompanies delivery",
+    "historicalFinding": "Earlier private-history consent-policy prose false positive; no private Git history included"
+  },
+  "evidenceBoundaries": {
+    "newRealCalendarWrites": false,
+    "newLiveModelTests": false,
+    "agentNativeSimulatorPass": false,
+    "physicalG2OrR1Test": false,
+    "productionPublished": false,
+    "evenHubPublicSubmission": false,
+    "hackathonSubmission": false,
+    "hubInstallablePackageAndPairing": "not completed; experimental hosted slice only",
+    "existingDemo": "Founder-confirmed ConnectIQ companion voice with real Calendar confirmation/native simulator HUD and Court Ledger"
+  },
+  "production": {
+    "url": "https://peaceful-dental-cylinders.replit.app",
+    "httpStatus": 200,
+    "deploymentHasSuccessfulBuild": true,
+    "mainBundle": "index-BH1H7v2u.js",
+    "hubAndNewAgendaMarkersPresent": false,
+    "signedInWorkflowRetested": false,
+    "backendRevisionVerified": false
+  }
+}

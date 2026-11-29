@@ -1,5 +1,11 @@
 # Source delivery verification — 2026-11-29
 
+> The final deadline freeze is documented in [FINAL-SUBMISSION.md](FINAL-SUBMISSION.md)
+> and [SUBMISSION-VERIFICATION.json](SUBMISSION-VERIFICATION.json): **207 passed,
+> 0 failed, 6 live-provider skips**; typecheck/build and repaired simulator
+> build-only harness passed. The 180-pass report below is the earlier agenda
+> baseline, retained as history, not the final delivery count.
+
 The source delivery includes the latest universal raster HUD typography,
 contextual timer labels, drawn icons and focus treatment, conversational runtime
 and Calendar confirmation support, SDK bridge, independent export templates,

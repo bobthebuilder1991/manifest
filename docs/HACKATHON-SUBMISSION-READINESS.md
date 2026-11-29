@@ -1,5 +1,10 @@
 # Heads Up Hackathon — Submission Readiness
 
+> Historical report, superseded on November 29 by
+> [FINAL-SUBMISSION.md](FINAL-SUBMISSION.md). The old claims below about absent
+> public source, deployment and unconfigured Calendar are no longer current.
+> Retained only as dated verification history; do not use its old checklist.
+
 **Official source checked:** [DoraHacks event page](https://dorahacks.io/hackathon/even-realities/detail), [track descriptions](https://dorahacks.io/hackathon/even-realities/tracks), and Even Hub [test modes](https://hub.evenrealities.com/docs/test/), [CLI builds](https://hub.evenrealities.com/docs/cli/builds), [CLI apps](https://hub.evenrealities.com/docs/cli/apps), [CLI overview](https://hub.evenrealities.com/docs/cli/index).
 
 The event page lists the deadline as **November 29, 2026 at 23:59 Dubai time (UTC+4)**. The page's UTC−5 timeline shows the equivalent 14:59 time. Submit through the event page; no submission action has been taken.

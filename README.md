@@ -2,6 +2,18 @@
 
 **Imagine it. Speak it. Wear it. Share it.**
 
+## Submission freeze — November 29, 2026
+
+Use [the final submission checklist](docs/FINAL-SUBMISSION.md) and
+[the reproducible demo steps](docs/HACKATHON-DEMO-WORKFLOW.md). Preserve the
+already working production demo; do not replace it with an unverified native Hub.
+The founder reports ConnectIQ companion voice → reviewed Google Calendar write →
+native Windows simulator HUD, and Court Ledger scoring/timers/history, working.
+Those are user-confirmed results, not a new agent-run native or hardware test.
+
+**Even AI differentiator:** Manifest turns an informal request into a persistent,
+editable, validated app for glasses, rather than only answering the request.
+
 The authenticated hosted `/hub` route adds an explicitly consented voice workflow and official Even SDK adapter. It is **not yet an installable Manifest `.ehpk` host app**; this change does not provide the native entrypoint/session bootstrap needed to launch that hosted route inside G2. See [setup, current scope, fixture tests and blockers](docs/GLASSES-FIRST-HUB.md).
 
 Manifest is a phone companion for authoring structured, offline-capable web apps intended for Even Realities G2/R1. It uses conversational AI to draft a validated app definition, then exports standalone source and an official Even Hub `.ehpk` package. The runtime executes a constrained schema; it does not execute model-generated code.
@@ -12,7 +24,16 @@ The current source includes opt-in interactive Calendar agendas, verified saved-
 
 Manifest turns a plain-language work need into a small, glanceable app for Even Realities G2. Create and refine the app in a phone companion, keep app records separate from the definition, and export a standalone WebView plugin with the official Even SDK and CLI.
 
-**Proposed track:** AI Assistants & Work. The authoring companion uses OpenAI for generation and natural-language operation. Personal Google Calendar OAuth, conversational event review and one-use confirmed writes are implemented in the companion. The owner has confirmed a personal connection and real event reads; this does not establish a new conversational write test or independent exported-app service evidence. Confirm the final track criteria and capture evidence before submission.
+**Proposed track:** AI Assistants & Work, using Google Workspace Calendar as the core service. The owner reports successful personal OAuth, real reads, companion voice scheduling with explicit confirmation, and Calendar information on the official Windows simulator HUD. Record that actual workflow for the submission. This is not evidence of standalone Calendar authorization or a native glasses microphone pass.
+
+### Build-week provenance
+
+This checkout's project history begins November 27, 2026, within the November
+23–29 build week. It does not establish whether any project code existed before
+November 23; the owner must add any earlier-project provenance before submitting.
+Existing dependencies include React, Vite, Node, Clerk, PostgreSQL/Drizzle,
+OpenAI-compatible APIs and the official Even SDK/CLI/simulator. They are not
+claimed as original Manifest work. See the lockfile and MIT license.
 
 ## Current verification boundaries
 

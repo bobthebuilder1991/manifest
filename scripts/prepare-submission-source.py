@@ -22,13 +22,13 @@ def allowed(name):
         return False
     blocked = {
         "node_modules", "dist", ".git", ".agents", ".local", ".cache",
-        ".replit-artifact", "generated-artifacts", "attached_assets", "coverage",
+        ".replit-artifact", "generated-artifacts", "attached_assets", "coverage", "__pycache__",
     }
     if blocked.intersection(path.parts):
         return False
     if path.name.startswith(".env") or path.suffix.lower() in {
         ".db", ".sqlite", ".sqlite3", ".log", ".tsbuildinfo", ".pem", ".key",
-        ".ehpk", ".zip",
+        ".ehpk", ".zip", ".pyc", ".pyo",
     }:
         return False
     return True
@@ -105,7 +105,28 @@ RUN_LIVE_AUDIO_TEST=0
         "privateUserDataIncluded": False,
         "note": "Source-only snapshot with placeholder .env.example and hardened public ignore rules.",
     }, indent=2) + "\n")
-    print(json.dumps({"tree": str(TREE.relative_to(ROOT)), "files": len(files), "baseCommit": base}))
+    # Check every copied byte and use stable ZIP metadata for a repeatable export.
+    source_files = sorted(p for p in TREE.rglob("*") if p.is_file())
+    (TREE / "SOURCE-FILES.sha256").write_text("".join(
+        f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(TREE).as_posix()}\n"
+        for p in source_files
+    ))
+    archive = OUT / "Manifest-source-code.zip"
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zipped:
+        for p in sorted(p for p in TREE.rglob("*") if p.is_file()):
+            info = zipfile.ZipInfo("manifest/" + p.relative_to(TREE).as_posix(), (1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o100644 << 16
+            zipped.writestr(info, p.read_bytes())
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    (OUT / "SHA256SUMS.txt").write_text(f"{digest}  {archive.name}\n")
+    metadata = {
+        "archive": archive.name, "sha256": digest, "bytes": archive.stat().st_size,
+        "files": len(source_files) + 1, "workspaceCommit": base,
+        "gitHistoryIncluded": False, "privateUserDataIncluded": False,
+    }
+    (OUT / "archive-metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    print(json.dumps(metadata))
 
 
 if __name__ == "__main__":

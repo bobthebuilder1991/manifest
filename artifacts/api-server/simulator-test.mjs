@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -62,13 +62,15 @@ try {
   await writeFile(join(work,"definition.json"),JSON.stringify(fixture));
   await writeFile(join(work,"app.json"),JSON.stringify({package_id:"com.manifest.simulator.smoke",edition:"202601",name:"Simulator smoke",version:"1.0.0",min_sdk_version:"0.0.16",entrypoint:"index.html",permissions:[],supported_languages:["en"]}));
   await writeFile(join(source,"main.ts"),standaloneMain);
-  await writeFile(join(source,"runtime.ts"),await readFile(join(repoRoot,"lib/manifest-runtime/src/index.ts"),"utf8"));
-  await writeFile(join(source,"collection-query.ts"),await readFile(join(repoRoot,"lib/manifest-runtime/src/collection-query.ts"),"utf8"));
-  await writeFile(join(source,"hud-menu.ts"),await readFile(join(repoRoot,"lib/manifest-runtime/src/hud-menu.ts"),"utf8"));
-  await writeFile(join(source,"runtime-command.ts"),(await readFile(join(repoRoot,"lib/manifest-runtime/src/runtime-command.ts"),"utf8")).replaceAll('"./index.ts"','"./runtime.ts"'));
-  await writeFile(join(source,"even-capture.ts"),await readFile(join(repoRoot,"lib/manifest-runtime/src/even-capture.ts"),"utf8"));
-  await writeFile(join(source,"hud-trace.ts"),await readFile(join(repoRoot,"lib/manifest-runtime/src/hud-trace.ts"),"utf8"));
-  await writeFile(join(source,"hud-interaction.ts"),(await readFile(join(repoRoot,"lib/manifest-runtime/src/hud-interaction.ts"),"utf8")).replaceAll('"./index.ts"','"./runtime.ts"'));
+  // Keep the standalone smoke harness complete as shared runtime modules grow.
+  // Production exports are independently verified by test:hud.
+  const runtimeDir=join(repoRoot,"lib/manifest-runtime/src");
+  for(const file of await readdir(runtimeDir)){
+    if(!file.endsWith(".ts")||file.endsWith(".test.ts"))continue;
+    const text=(await readFile(join(runtimeDir,file),"utf8")).replaceAll('"./index.ts"','"./runtime.ts"');
+    await writeFile(join(source,file==="index.ts"?"runtime.ts":file),text);
+  }
+  await writeFile(join(source,"hud-raster.ts"),await readFile(join(repoRoot,"artifacts/manifest/src/lib/hud-raster.ts"),"utf8"));
   await writeFile(join(work,"index.html"),standaloneHtml);
   await build({absWorkingDir:work,entryPoints:["src/main.ts"],bundle:true,format:"esm",platform:"browser",target:"es2022",outfile:"dist/main.js",nodePaths:[join(apiRoot,"node_modules"),join(repoRoot,"node_modules")]});
   await writeFile(join(dist,"index.html"),standaloneHtml);
