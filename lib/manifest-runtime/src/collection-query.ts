@@ -16,9 +16,12 @@ export const ConditionSchema = z.object({
   field: fieldKey,
   operator: z.enum(["eq", "ne", "gt", "gte", "lt", "lte", "contains", "before", "after", "on_or_before", "on_or_after", "overdue", "upcoming", "today"]),
   value: ScalarSchema.optional(),
+  valueField: fieldKey.optional(),
   days: z.number().int().min(0).max(3650).optional(),
 }).strict().superRefine((condition, ctx) => {
-  if (!["overdue", "upcoming", "today"].includes(condition.operator) && condition.value === undefined)
+  if (condition.valueField && (condition.value !== undefined || !["gt","gte","lt","lte","eq","ne"].includes(condition.operator)))
+    ctx.addIssue({code:"custom",message:"Field comparison needs exactly one numeric field operand"});
+  if (!["overdue", "upcoming", "today"].includes(condition.operator) && condition.value === undefined && !condition.valueField)
     ctx.addIssue({ code: "custom", message: "This filter requires a value" });
 });
 export const SortSchema = z.object({
@@ -26,6 +29,7 @@ export const SortSchema = z.object({
 }).strict();
 export const QueryStateSchema = z.object({
   text: z.string().max(300).optional(),
+  replaceFilters: z.boolean().optional(),
   filters: z.array(ConditionSchema).max(12).optional(),
   sort: SortSchema.optional(),
   page: z.number().int().min(1).max(500).optional(),
@@ -48,7 +52,8 @@ export function matchesCondition(row: Record<string, any>, filter: QueryConditio
   const field = fields.find(item => item.key === filter.field);
   if (!field) return false;
   const actual = row[filter.field];
-  const expected = filter.value;
+  const expected = filter.valueField ? row[filter.valueField] : filter.value;
+  if(filter.valueField && (typeof actual!=="number"||typeof expected!=="number"))return false;
   if (["overdue", "upcoming", "today", "before", "after", "on_or_before", "on_or_after"].includes(filter.operator)) {
     if (!actual || !["date", "datetime"].includes(field.type)) return false;
     const isDate = field.type === "date";
@@ -76,6 +81,11 @@ export function conditionErrors(filter: QueryCondition, fields: Field[]): string
   const field = fields.find(item => item.key === filter.field);
   if (!field) return [`Unknown filter field "${filter.field}"`];
   const errors: string[] = [];
+  if(filter.valueField) {
+    if(field.type!=="number"||fields.find(f=>f.key===filter.valueField)?.type!=="number")
+      errors.push("Field comparisons require two declared numeric fields");
+    return errors;
+  }
   if (["overdue", "today", "upcoming", "before", "after", "on_or_before", "on_or_after"].includes(filter.operator) && !["date", "datetime"].includes(field.type))
     errors.push(`Date filter "${filter.field}" requires a date or datetime field`);
   if (["before", "after", "on_or_before", "on_or_after"].includes(filter.operator) && !(field.type === "datetime" ? DateTimeValueSchema : DateValueSchema).safeParse(filter.value).success)

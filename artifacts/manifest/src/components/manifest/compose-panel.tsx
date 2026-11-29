@@ -44,7 +44,7 @@ export function ComposePanel({ templates }: { templates?: Template[] }) {
   }
 
   return (
-    <div id="create" className="scroll-mt-24">
+    <div id="create" className="min-w-0 max-w-full scroll-mt-24 [overflow-wrap:anywhere]">
       {thread.length > 0 && (
         <div className="mb-4 space-y-3 rounded-2xl border border-border bg-secondary/50 p-4" data-testid="panel-clarification">
           {thread.map((m, i) => (

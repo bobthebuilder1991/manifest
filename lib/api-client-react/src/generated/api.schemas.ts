@@ -148,6 +148,7 @@ export interface CollectionCondition {
   field: string;
   operator: CollectionConditionOperator;
   value?: unknown;
+  valueField?: string;
   /**
      * @minimum 0
      * @maximum 3650
@@ -188,6 +189,7 @@ export interface Block {
   collectionId?: string;
   /** @maxItems 4 */
   displayFields?: string[];
+  predicateId?: string;
   groupBy?: string;
   aggregate?: BlockAggregate;
   aggregateField?: string;
@@ -208,6 +210,8 @@ export interface Block {
 export interface CollectionQuery {
   /** @maxLength 300 */
   text?: string;
+  /** Temporarily replace saved view filters; never edits the definition. */
+  replaceFilters?: boolean;
   /** @maxItems 12 */
   filters?: CollectionCondition[];
   sort?: CollectionSort;
@@ -251,6 +255,13 @@ export interface CollectionField {
   options?: CollectionFieldOptionsItem[];
 }
 
+export interface CollectionPredicate {
+  id: string;
+  /** @maxLength 60 */
+  label: string;
+  condition: CollectionCondition;
+}
+
 export interface Collection {
   id: string;
   /** @maxLength 40 */
@@ -260,6 +271,8 @@ export interface Collection {
      * @maxItems 12
      */
   fields: CollectionField[];
+  /** @maxItems 12 */
+  predicates?: CollectionPredicate[];
 }
 
 export type RuntimeRuleEvent = typeof RuntimeRuleEvent[keyof typeof RuntimeRuleEvent];
@@ -449,6 +462,7 @@ export type RuntimeInputAction = typeof RuntimeInputAction[keyof typeof RuntimeI
 export const RuntimeInputAction = {
   increment: 'increment',
   decrement: 'decrement',
+  adjust: 'adjust',
   reset: 'reset',
   start: 'start',
   pause: 'pause',
@@ -456,6 +470,7 @@ export const RuntimeInputAction = {
   submit: 'submit',
   recordCreate: 'recordCreate',
   recordUpdate: 'recordUpdate',
+  recordAdjust: 'recordAdjust',
   recordDelete: 'recordDelete',
   undo: 'undo',
   dismissNotice: 'dismissNotice',
@@ -463,16 +478,131 @@ export const RuntimeInputAction = {
   tick: 'tick',
 } as const;
 
+export type RuntimeInputAdjustments = {[key: string]: number};
+
 export interface RuntimeInput {
   blockId?: string;
   action: RuntimeInputAction;
   actionId?: string;
+  delta?: number;
+  adjustments?: RuntimeInputAdjustments;
+  match?: JsonObject;
   query?: CollectionQuery;
   collectionId?: string;
   recordId?: string;
   noticeId?: string;
   index?: number;
   values?: JsonObject;
+}
+
+export interface RuntimeCommandInput {
+  /**
+     * @minLength 2
+     * @maxLength 2000
+     */
+  command: string;
+  /** @maxLength 80 */
+  activeScreenId: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  timeZone?: string;
+  /** @maxItems 8 */
+  messages?: ChatMessage[];
+}
+
+export interface StandaloneRuntimeCommandInput {
+  /**
+     * @minLength 2
+     * @maxLength 2000
+     */
+  command: string;
+  /** @maxLength 80 */
+  activeScreenId: string;
+  spec: AppSpec;
+  records: JsonObject;
+}
+
+export type RuntimeCommandStepKind = typeof RuntimeCommandStepKind[keyof typeof RuntimeCommandStepKind];
+
+
+export const RuntimeCommandStepKind = {
+  action: 'action',
+  navigate: 'navigate',
+  hub: 'hub',
+  read: 'read',
+  calendarRead: 'calendarRead',
+  calendarCreate: 'calendarCreate',
+} as const;
+
+export interface RuntimeCommandStep {
+  kind: RuntimeCommandStepKind;
+  /** @maxLength 120 */
+  label: string;
+  action?: RuntimeInput;
+  screenId?: string;
+  blockId?: string;
+  /** @maxLength 150 */
+  summary?: string;
+  startLocal?: string;
+  endLocal?: string;
+  /** @maxLength 100 */
+  timeZone?: string;
+  timeMin?: string;
+  timeMax?: string;
+  /** @maxLength 150 */
+  query?: string;
+}
+
+export type RuntimeCommandPlanStatus = typeof RuntimeCommandPlanStatus[keyof typeof RuntimeCommandPlanStatus];
+
+
+export const RuntimeCommandPlanStatus = {
+  ready: 'ready',
+  clarification: 'clarification',
+  unsupported: 'unsupported',
+  response: 'response',
+} as const;
+
+export interface RuntimeCommandPlan {
+  status: RuntimeCommandPlanStatus;
+  /** @maxLength 1000 */
+  message: string;
+  /** @maxLength 500 */
+  question?: string;
+  /** @maxItems 8 */
+  steps: RuntimeCommandStep[];
+  requiresConfirmation: boolean;
+  /**
+     * @maxItems 8
+     * @items.maxLength 160
+     */
+  confirmationReasons: string[];
+  finalScreenId: string;
+  navigateToHub: boolean;
+  /** @maxLength 20000 */
+  planToken?: string;
+}
+
+export interface RuntimeCommandExecutionInput {
+  /**
+     * @minLength 16
+     * @maxLength 20000
+     */
+  planToken: string;
+  confirmed: boolean;
+  cancelled?: boolean;
+}
+
+export interface RuntimeCommandExecutionResult {
+  app: ManifestApp;
+  /** @maxLength 1000 */
+  message: string;
+  /** @items.maxLength 1000 */
+  querySummaries: string[];
+  finalScreenId: string;
+  navigateToHub: boolean;
 }
 
 export interface AppVersion {

@@ -2,21 +2,21 @@
 
 **Imagine it. Speak it. Wear it. Share it.**
 
-Manifest is a conversational wearable app creation platform for Even Realities G2/R1. Its phone companion lets people describe and refine structured, offline-capable wearable apps in everyday language without traditional coding. It uses conversational AI to draft a validated app definition, then exports standalone source and an official Even Hub `.ehpk` package. The runtime executes a constrained schema; it does not execute model-generated code.
+Manifest is a phone companion for authoring structured, offline-capable web apps intended for Even Realities G2/R1. It uses conversational AI to draft a validated app definition, then exports standalone source and an official Even Hub `.ehpk` package. The runtime executes a constrained schema; it does not execute model-generated code.
 
 ## Hackathon project description
 
 Manifest turns a plain-language work need into a small, glanceable app for Even Realities G2. Create and refine the app in a phone companion, keep app records separate from the definition, and export a standalone WebView plugin with the official Even SDK and CLI.
 
-**Proposed track:** AI Assistants & Work. The authoring companion uses OpenAI for app generation, but the exported demo apps do not currently make a verified direct call to ChatGPT or another listed track service from the G2 runtime. Calendar access is implemented as owner-authorized companion OAuth, but live credentials are not configured. Confirm track fit and choose the core integration before submission.
+**Proposed track:** AI Assistants & Work. The authoring companion uses OpenAI for generation and natural-language operation. Personal Google Calendar OAuth, conversational event review and one-use confirmed writes are implemented in the companion. The owner has confirmed a personal connection and real event reads; this does not establish a new conversational write test or independent exported-app service evidence. Confirm the final track criteria and capture evidence before submission.
 
 ## Current verification boundaries
 
 - Official SDK `@evenrealities/even_hub_sdk` 0.0.16, CLI 0.2.0 and simulator 0.9.5 are installed. The official CLI has produced valid `.ehpk` packages.
-- The official simulator builds the demo but this Replit environment fails to create the WebKit/EGL rendering surface. No simulator frame or input-driven change is claimed.
+- The owner has confirmed scoring, timer controls, undo, saved history, restart persistence and image-based scoreboard/clock rendering with live timer updates in the official Windows simulator. These are user-observed results, not an agent-run native test. The latest cosmetic typography/icon polish still needs a Windows visual retest. Replit's graphical simulator surface remains unavailable.
 - No physical G2/R1 device test is claimed.
-- The saved app library contains Court Ledger, ConnectIQ and Inventory Check. Inventory Check was added as a permission-free demo with two fictional sample items; the other two apps were not changed.
-- ConnectIQ declares Calendar read/write permissions; those operations need the individual owner's Google OAuth setup and must not be represented as live in this demo.
+- The owner's library contains demonstration apps including Court Ledger, ConnectIQ and Inventory Check. Private saved definitions and user records are intentionally absent from this source export. The checked-in Inventory Check example contains fictional sample data.
+- Calendar operations require each person's own Google authorization, an app grant and explicit one-use confirmation for writes. A workspace connector is not a substitute. Standalone exports must not inherit hosted OAuth tokens or service secrets.
 - The complete pass/fail matrix and runnable judge workflow are in `docs/HACKATHON-SUBMISSION-READINESS.md` and `docs/HACKATHON-DEMO-WORKFLOW.md`.
 
 ## Run locally
@@ -32,7 +32,7 @@ pnpm --filter @workspace/api-server run test:beta
 pnpm --filter @workspace/api-server run test:simulator:build
 ```
 
-The full companion needs the project's configured database, Clerk authentication and OpenAI integration. In Replit, start the existing **API Server** and **Manifest web** workflows and open Preview. Do not add model or OAuth secrets to a public repository.
+The full companion needs a PostgreSQL database, your own Clerk configuration and an OpenAI-compatible provider for live AI. The archive's `.env.example` has placeholders, not working credentials. Follow [complete source setup](docs/SOURCE-SETUP.md) for ports, same-origin routing, database review, export and safe test commands. In Replit, use the existing **API Server** and **Manifest web** workflows. Do not add secrets to a public repository.
 
 For a real simulator render attempt on a supported graphical Linux desktop:
 
@@ -46,23 +46,9 @@ See `docs/SIMULATOR-LOCAL-DEMO.md` before recording simulator evidence. A build-
 
 Manifest is distributed under the MIT License. Copyright (c) 2026 Todd Sheridan. See [LICENSE](LICENSE).
 
-## Hackathon submission status
+## Submission status
 
-The public MIT-licensed source is available at [github.com/bobthebuilder1991/manifest](https://github.com/bobthebuilder1991/manifest). Latest recorded engineering checks: 76 passed, 0 failed, 5 skipped. These are not physical-device or simulator-rendering results.
-
-### Development disclosure
-
-Available local Git history begins November 27, 2026, after the November 23 cutoff. This does not establish whether earlier project work existed; founder confirmation is pending. Third-party dependencies and official Even packages are identified in the dependency manifests.
-
-### Judge demonstration
-
-Follow [the judge workflow](docs/HACKATHON-DEMO-WORKFLOW.md) and [local simulator instructions](docs/SIMULATOR-LOCAL-DEMO.md). Describe an app, generate it, refine it conversationally, save and retrieve a record, then export a standalone `.ehpk`. Court Ledger and Inventory Check are example apps. ConnectIQ live Calendar authorization remains unverified.
-
-The qualifying official simulator or G2 demonstration video (maximum three minutes) is pending. Browser previews and package builds are not evidence of actual simulator rendering or physical-device operation. No final video URL is available yet.
-
-### Track and submission
-
-AI Assistants & Work is the proposed track. OpenAI powers companion authoring; eligibility and any required direct wearable service interaction remain unconfirmed. Team registration and DoraHacks submission are unverified. See [submission readiness](docs/HACKATHON-SUBMISSION-READINESS.md) for technical evidence and limitations.
+Public source repository: https://github.com/bobthebuilder1991/manifest . A sanitized snapshot is published separately from private workspace history; verify its commit before claiming it is current. The local history begins on November 27, 2026 and does not establish earlier code history. Earlier dated readiness reports remain historical evidence. Demo video, track/service evidence, team registration and DoraHacks submission remain owner actions unless separately verified. No physical G2/R1 test or completed submission is claimed.
 
 ## Official references
 

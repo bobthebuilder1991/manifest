@@ -33,6 +33,7 @@ export interface Block {
   collectionId?: string;
   /** @maxItems 4 */
   displayFields?: string[];
+  predicateId?: string;
   groupBy?: string;
   aggregate?: BlockAggregate;
   aggregateField?: string;

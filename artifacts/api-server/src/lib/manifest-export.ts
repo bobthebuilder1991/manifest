@@ -7,10 +7,11 @@ import { createRequire } from "node:module";
 import { build } from "esbuild";
 import { zipSync, strToU8 } from "fflate";
 import sharp from "sharp";
-import { AppSpecSchema, renderScreen } from "@workspace/manifest-runtime";
+import { AppSpecSchema, buildHudVisual,initializeRecords,hudTargets } from "@workspace/manifest-runtime";
 import { type ManifestAppRow } from "@workspace/db";
 import { validationReport, HttpError } from "./manifest-service";
 import { standaloneMain, standaloneHtml, standaloneBuild, standaloneServe } from "./standalone-template";
+import {standaloneVoiceService} from "./standalone-voice-template";
 
 const exec=promisify(execFile);
 const require=createRequire(import.meta.url);
@@ -54,13 +55,25 @@ export async function buildRelease(app:ManifestAppRow) {
   const packageJson={
     name:"manifest-standalone-app",version:manifest.version,type:"module",private:true,
     scripts:{build:"node build.mjs",dev:"npm run build && node serve.mjs",pack:`evenhub pack app.json dist --sdk-ver ${sdkVersion} -o app.ehpk`},
-    dependencies:{"@evenrealities/even_hub_sdk":sdkVersion,zod:"4.6.7"},
+    dependencies:{"@evenrealities/even_hub_sdk":sdkVersion,zod:"4.6.7",openai:"^7.65.0"},
     devDependencies:{esbuild:"0.28.2","@evenrealities/evenhub-cli":"0.2.0"},
   };
   const runtimePath=join(root,"lib/manifest-runtime/src/index.ts");
   const files:Record<string,string>={
     "src/main.ts":standaloneMain,"src/runtime.ts":await readFile(runtimePath,"utf8"),
     "src/collection-query.ts":await readFile(join(root,"lib/manifest-runtime/src/collection-query.ts"),"utf8"),
+    "src/even-host.ts":await readFile(join(root,"lib/manifest-runtime/src/even-host.ts"),"utf8"),
+    "src/calendar-intent.ts":await readFile(join(root,"lib/manifest-runtime/src/calendar-intent.ts"),"utf8"),
+    "src/hud-visual.ts":(await readFile(join(root,"lib/manifest-runtime/src/hud-visual.ts"),"utf8")).replaceAll('"./index.ts"','"./runtime.ts"'),
+    "src/hud-raster.ts":await readFile(join(root,"artifacts/manifest/src/lib/hud-raster.ts"),"utf8"),
+    "src/hud-menu.ts":await readFile(join(root,"lib/manifest-runtime/src/hud-menu.ts"),"utf8"),
+    "src/runtime-command.ts":(await readFile(join(root,"lib/manifest-runtime/src/runtime-command.ts"),"utf8")).replaceAll('"./index.ts"','"./runtime.ts"'),
+    "src/runtime-answers.ts":(await readFile(join(root,"lib/manifest-runtime/src/runtime-answers.ts"),"utf8")).replaceAll('"./index.ts"','"./runtime.ts"'),
+    "src/dictation-transcription.ts":await readFile(join(root,"artifacts/api-server/src/lib/dictation-transcription.ts"),"utf8"),
+    "src/voice-service.ts":standaloneVoiceService,
+    "src/even-capture.ts":await readFile(join(root,"lib/manifest-runtime/src/even-capture.ts"),"utf8"),
+    "src/hud-trace.ts":await readFile(join(root,"lib/manifest-runtime/src/hud-trace.ts"),"utf8"),
+    "src/hud-interaction.ts":(await readFile(join(root,"lib/manifest-runtime/src/hud-interaction.ts"),"utf8")).replaceAll('"./index.ts"','"./runtime.ts"'),
     "definition.json":JSON.stringify(spec,null,2),"app.json":JSON.stringify(manifest,null,2),
     "app-listing.json":JSON.stringify(listing,null,2),
     "STORE-DESCRIPTION.md":spec.description,
@@ -68,8 +81,88 @@ export async function buildRelease(app:ManifestAppRow) {
     "build.mjs":standaloneBuild,"serve.mjs":standaloneServe,
     "PRIVACY.md":`# Privacy and permissions\nThis standalone app runs locally on the phone or browser with the Even Hub SDK. No API keys, AI access, Calendar tokens, conversation history, or private user records are bundled. Inputs are stored in this app's local storage. Clear the app's storage to delete its data. No network permission is requested. Manifest used an AI provider during authoring; authoring prompts stay with Manifest and its AI service, not in this package. No analytics are included.\n`,
     "RELEASE-NOTES.md":`# ${spec.name}\nDefinition version ${app.version}. Package version ${manifest.version}.\nGenerated from the current validated definition. Existing Manifest cloud records were not copied. Local standalone records are separate from Manifest records. Timers are foreground only. Forms are edited on phone/browser. G2/R1 input and rendering require device QA.\n`,
-    "README.md":`# ${spec.name}\n${spec.description}\n\n## Independent build\nRequires Node 22.13+ or Node 24 and npm.\n\n\`\`\`sh\nnpm install\nnpm run build\nnpm run dev\n# separate terminal, official simulator:\nnpx @evenrealities/evenhub-simulator http://localhost:5173\n# device testing:\nnpx evenhub qr --url http://YOUR_LAN_IP:5173\n# official package:\nnpm run pack\n\`\`\`\n\nThis source is independently runnable; no Manifest account or server is required. Definition and runtime are included. Start from empty local data. No secrets or user records included. Manifest verified an isolated npm install, standalone build and official pack for this generic runtime export. Device runtime, actual standalone reinstall on a phone, permissions and lifecycle remain unverified.\n\n## Controls\nG2/R1 press activates the focused counter/timer/checklist/navigation. Swipe moves focus and then screens. Double press returns to the root; root double press opens the required system exit-confirmation dialog. Edit form fields in the phone/browser companion. No glasses keyboard or dictation is implemented. Timers require the app to run; no background alarms or notifications.\n\n## Review and submit\n1. Review app.json for the unique package ID, version, SDK floor and app name. Review app-listing.json for the name, draft tagline, description and icon path; confirm the draft tagline before upload. Official CLI listing metadata is supplied as CLI options rather than app.json fields.\n2. Run official simulator checks; browser preview is not simulator evidence.\n3. Test on physical G2 and R1; verify exit, readability, permissions, offline use and lifecycle.\n4. Replace the browser-generated preview images with accurate simulator/device screenshots for the store listing. These supplied PNGs are approximations of the definition, not hardware captures.\n5. After interactive \`npx evenhub login\`, the first upload creates a private draft: \`npx evenhub create app.ehpk --name "${spec.name.replace(/["\\n]/g,"").slice(0,20)}" --tagline "${listing.tagline.replace(/["\\n]/g,"")}" --description-file STORE-DESCRIPTION.md --icon public/icon.png\`. This requires the owner's account and has NOT been performed by Manifest. For a later build, use \`npx evenhub upload app.ehpk --changelog "..." \`.\n6. Use https://hub.evenrealities.com to review the private beta, complete listing and request publication. Public approval happens through the portal; Manifest did not submit or publish.\n\nOfficial references: https://hub.evenrealities.com/docs/get-started/quickstart/first-app · https://hub.evenrealities.com/docs/ship/packaging · https://hub.evenrealities.com/docs/test/simulator · https://github.com/even-realities/evenhub-templates · https://github.com/even-realities/everything-evenhub\n`,
+    "README.md":`# ${spec.name}\n${spec.description}\n\n## Independent build\nRequires Node 22.13+ or Node 24 and npm.\n\n\`\`\`sh\nnpm install\nnpm run build\nnpm run dev\n# separate terminal, official simulator:\nnpx @evenrealities/evenhub-simulator http://localhost:5173\n# device testing:\nnpx evenhub qr --url http://YOUR_LAN_IP:5173\n# official package:\nnpm run pack\n\`\`\`\n\nThis source is independently runnable; no Manifest account or server is required. Definition and runtime are included. Start from empty local data. No secrets or user records included. Manifest verified an isolated npm install, standalone build and official pack for this generic runtime export. Device runtime, actual standalone reinstall on a phone, permissions and lifecycle remain unverified.\n\n## Controls\nThe OS contextual Menu opens app screen shortcuts; OS-owned actions remain system-managed. When more than ten screens exist, “More screens” cycles through remaining shortcuts. G2/R1 press activates the focused counter/timer/checklist/navigation. Swipe moves focus and then screens. Double press returns to the root; root double press opens the required system exit-confirmation dialog. Edit form fields in the phone/browser companion. No glasses keyboard or dictation is implemented. Timers require the app to run; no background alarms or notifications.\n\n## Review and submit\n1. Review app.json for the unique package ID, version, SDK floor and app name. Review app-listing.json for the name, draft tagline, description and icon path; confirm the draft tagline before upload. Official CLI listing metadata is supplied as CLI options rather than app.json fields.\n2. Run official simulator checks; browser preview is not simulator evidence.\n3. Test on physical G2 and R1; verify exit, readability, permissions, offline use and lifecycle.\n4. Replace the browser-generated preview images with accurate simulator/device screenshots for the store listing. These supplied PNGs are approximations of the definition, not hardware captures.\n5. After interactive \`npx evenhub login\`, the first upload creates a private draft: \`npx evenhub create app.ehpk --name "${spec.name.replace(/["\\n]/g,"").slice(0,20)}" --tagline "${listing.tagline.replace(/["\\n]/g,"")}" --description-file STORE-DESCRIPTION.md --icon public/icon.png\`. This requires the owner's account and has NOT been performed by Manifest. For a later build, use \`npx evenhub upload app.ehpk --changelog "..." \`.\n6. Use https://hub.evenrealities.com to review the private beta, complete listing and request publication. Public approval happens through the portal; Manifest did not submit or publish.\n\nOfficial references: https://hub.evenrealities.com/docs/get-started/quickstart/first-app · https://hub.evenrealities.com/docs/ship/packaging · https://hub.evenrealities.com/docs/test/simulator · https://github.com/even-realities/evenhub-templates · https://github.com/even-realities/everything-evenhub\n`,
   };
+  files["VOICE.md"]=`# Optional runtime commands
+
+Manual controls remain offline. The .ehpk contains no Node service or provider credentials.
+Typed runtime commands and microphone transcripts use the same safe action validator
+and grouped undo as hosted Manifest, but records remain local and separate.
+
+For a local browser companion, install Node dependencies, build, and configure provider
+credentials in the Node process environment only (OPENAI_API_KEY, optional OPENAI_BASE_URL).
+Explicitly set MANIFEST_VOICE_ENABLED=1 before npm run dev. No credentials are embedded.
+This opt-in sends commands, definition and bounded relevant records to your provider;
+audio is sent only after recording consent and Stop. Provider usage may cost money.
+The service binds 127.0.0.1 and rejects cross-origin requests; do not expose it publicly.
+It permits one request at a time and ten requests per process. This is a local safety
+limit, not a cross-instance commercial billing system. Restarting resets the count.
+Audio conversion requires ffmpeg installed and available on PATH.
+
+Open http://127.0.0.1:5173 in the local browser or simulator. Use Review command,
+inspect every step, then Confirm and run. Commands expire effectively when local
+records change; review again after any manual action. Browser recording requires
+browser microphone support. Native G2 microphone operation in standalone is not
+implemented; use hosted Manifest's consent-based G2 adapter (hardware unverified).
+No always-on mic, offline language model, external Calendar commands or Hub navigation.
+Mobile LAN access to this optional local service is deliberately disabled.
+`;
+  files["PRIVACY.md"]+="\nOptional local voice service: see VOICE.md. When explicitly enabled, commands and relevant app records are sent to the configured AI provider. Audio is processed in memory for transcription. Manual offline operation makes no voice-service requests. Credentials stay in the Node server environment.\n";
+  files["README.md"]+="\n## Optional voice operation\nSee VOICE.md for the opt-in local service, credential isolation, cost limits and offline/package limitations. The .ehpk alone does not contain a voice backend.\n";
+  files["CONTROLS.md"]=`# Glasses and companion controls
+
+The > line marks a runtime action, not a native list row. Press activates it.
+Swipe moves through actions and then screens. Double press returns to the first
+screen; at the first screen it opens the official system exit confirmation.
+The OS contextual Menu lists screen shortcuts and leaves system actions OS-owned.
+If there are more than ten screens, “More screens” cycles through the overflow.
+
+- Counters: focused + or - action uses the definition's step.
+- Timers: focused Start/Pause acts on the same saved timer as the companion.
+- Checklists and navigation: press toggles the focused item or opens the target.
+- Undo last action: appears as a focusable action when history is available.
+- Forms: enter fields in the companion first. Focus Save and press to confirm
+  that prepared draft. [phone] means fields are needed; it does not create an
+  empty record. A completed save consumes the draft to prevent repeated saves.
+- Collections: supported previous/next-page actions are focusable when available.
+- Text, calculated totals and aggregates are read-only. Text entry, search/filter
+  entry, record editing/deletion and reset controls use the companion.
+
+Saving does not invent snapshot values or automatically bind scores to form
+fields. Only declared runtime rules perform automatic record creation. Field
+drafts are transient, not synced to Manifest or included in exported packages.
+Standalone records remain local to this package, not the Manifest cloud app.
+
+SDK text/list/system events share one decoder. Click is numeric zero. Lifecycle,
+audio, IMU, menus and unsupported long presses are not treated as clicks.
+Timers and event rules run in foreground only.
+
+The repository tests use official SDK payload parsing and an SDK fixture host.
+That is not physical glasses or native simulator input evidence. Retest this
+newly generated package in the official simulator and on hardware.
+`;
+  files["HUD-DESIGN.md"]=`# Shared HUD rendering
+
+The browser preview and SDK adapter use the same schema-driven 576x288 scene.
+The native SDK's fixed firmware text has no custom font sizing. Designed scenes
+therefore rasterize into four 288x144 PNG image containers using the official
+updateImageRawData API. The host converts encoded images for its 16 green levels.
+One unchanged event-capture text layer owns input; images do not capture gestures.
+The screen menu, selected action, timer controls and mandatory root exit remain.
+Bridge sends serialize; identical tiles are skipped and stale queued frames coalesce.
+SDK graphics rejection falls back to a native-text page with the same capture/menu.
+This preserves functionality but cannot preserve custom typography in text fallback.
+Image acceptance is not proof of simulator or physical display rendering.
+
+Charts only use actual grouped aggregate values of a single measure. Timers and
+checklists use real progress; no synthetic history, trends or calendar data.
+Screenshots show initialized local defaults, not private hosted user records.
+Native image transfer has latency: this is not a realtime high-frame-rate display.
+Test this newly generated package in the official simulator, then G2/R1 hardware.
+
+Official reference: https://hub.evenrealities.com/docs/build/display
+`;
+  files["README.md"]+="\n## Designed HUD\nSee HUD-DESIGN.md for supported image rendering, text fallback, evidence limits and native retesting.\n";
   for(const [name,content] of Object.entries(files))await writeFile(join(sourceDir,name),content);
   const glyph=[
     "100000000001","110000000011","101000000101","100100001001",
@@ -85,8 +178,10 @@ export async function buildRelease(app:ManifestAppRow) {
   }
   await sharp(pixels,{raw:{width:24,height:24,channels:4}}).png().toFile(join(sourceDir,"public/icon.png"));
   for(const screen of spec.screens) {
-    const lines=renderScreen(spec,{},screen.id).split("\n");
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="576" height="288"><rect width="576" height="288" fill="#001005"/>${lines.map((line,i)=>`<text x="8" y="${24+i*26}" font-family="monospace" font-size="20" fill="#75ff8c">${xml(line)}</text>`).join("")}</svg>`;
+    const records=initializeRecords(spec),targets=hudTargets(spec,records,screen.id);
+    const {svg}=buildHudVisual(spec,records,screen.id,{focusLabel:targets[0]?.label,
+      focusItemIndex:targets[0]?.action?.index,
+      focusBlockId:targets[0]?.action?.blockId,focusIndex:0,focusCount:targets.length});
     await sharp(Buffer.from(svg)).png().toFile(join(sourceDir,`previews/${screen.id}.png`));
   }
   await mkdir(join(sourceDir,"dist"),{recursive:true});

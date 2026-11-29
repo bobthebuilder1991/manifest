@@ -64,6 +64,11 @@ try {
   await writeFile(join(source,"main.ts"),standaloneMain);
   await writeFile(join(source,"runtime.ts"),await readFile(join(repoRoot,"lib/manifest-runtime/src/index.ts"),"utf8"));
   await writeFile(join(source,"collection-query.ts"),await readFile(join(repoRoot,"lib/manifest-runtime/src/collection-query.ts"),"utf8"));
+  await writeFile(join(source,"hud-menu.ts"),await readFile(join(repoRoot,"lib/manifest-runtime/src/hud-menu.ts"),"utf8"));
+  await writeFile(join(source,"runtime-command.ts"),(await readFile(join(repoRoot,"lib/manifest-runtime/src/runtime-command.ts"),"utf8")).replaceAll('"./index.ts"','"./runtime.ts"'));
+  await writeFile(join(source,"even-capture.ts"),await readFile(join(repoRoot,"lib/manifest-runtime/src/even-capture.ts"),"utf8"));
+  await writeFile(join(source,"hud-trace.ts"),await readFile(join(repoRoot,"lib/manifest-runtime/src/hud-trace.ts"),"utf8"));
+  await writeFile(join(source,"hud-interaction.ts"),(await readFile(join(repoRoot,"lib/manifest-runtime/src/hud-interaction.ts"),"utf8")).replaceAll('"./index.ts"','"./runtime.ts"'));
   await writeFile(join(work,"index.html"),standaloneHtml);
   await build({absWorkingDir:work,entryPoints:["src/main.ts"],bundle:true,format:"esm",platform:"browser",target:"es2022",outfile:"dist/main.js",nodePaths:[join(apiRoot,"node_modules"),join(repoRoot,"node_modules")]});
   await writeFile(join(dist,"index.html"),standaloneHtml);

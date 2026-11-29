@@ -44,9 +44,14 @@ import type {
   ManifestApp,
   PlatformStatus,
   RollbackInput,
+  RuntimeCommandExecutionInput,
+  RuntimeCommandExecutionResult,
+  RuntimeCommandInput,
+  RuntimeCommandPlan,
   RuntimeInput,
   ShareResult,
   SharedDefinition,
+  StandaloneRuntimeCommandInput,
   Template,
   ValidationReport
 } from './api.schemas.ts';
@@ -481,6 +486,88 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getTranscribeDictationMutationOptions(options), queryClient);
+    }
+
+export const getPlanStandaloneRuntimeCommandUrl = () => {
+
+
+
+
+  return `/api/manifest/runtime/standalone-plan`
+}
+
+export const planStandaloneRuntimeCommand = async (standaloneRuntimeCommandInput: StandaloneRuntimeCommandInput, options?: Parameters<typeof customFetch>[1]): Promise<RuntimeCommandPlan> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RuntimeCommandPlan>(getPlanStandaloneRuntimeCommandUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(standaloneRuntimeCommandInput)
+  }
+);}
+
+
+
+
+
+export const getPlanStandaloneRuntimeCommandMutationKey = () => ['planStandaloneRuntimeCommand'] as const;
+
+export const getPlanStandaloneRuntimeCommandMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof planStandaloneRuntimeCommand>>, TError,PlanStandaloneRuntimeCommandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof planStandaloneRuntimeCommand>>, TError,PlanStandaloneRuntimeCommandMutationVariables, TContext> => {
+
+const mutationKey = getPlanStandaloneRuntimeCommandMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof planStandaloneRuntimeCommand>>, PlanStandaloneRuntimeCommandMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  planStandaloneRuntimeCommand(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlanStandaloneRuntimeCommandMutationResult = NonNullable<Awaited<ReturnType<typeof planStandaloneRuntimeCommand>>>
+    export type PlanStandaloneRuntimeCommandMutationBody = BodyType<StandaloneRuntimeCommandInput>
+    export type PlanStandaloneRuntimeCommandMutationError = ErrorType<unknown>
+    export type PlanStandaloneRuntimeCommandMutationVariables = {data: BodyType<StandaloneRuntimeCommandInput>}
+
+    export const usePlanStandaloneRuntimeCommand = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof planStandaloneRuntimeCommand>>, TError,PlanStandaloneRuntimeCommandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof planStandaloneRuntimeCommand>>,
+        TError,
+        PlanStandaloneRuntimeCommandMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPlanStandaloneRuntimeCommandMutationOptions(options), queryClient);
     }
 
 export const getDownloadReleaseUrl = (key: string,
@@ -1621,6 +1708,172 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRunAppActionMutationOptions(options), queryClient);
+    }
+
+export const getPlanHostedRuntimeCommandUrl = (id: string,) => {
+
+
+
+
+  return `/api/manifest/apps/${id}/runtime/plan`
+}
+
+export const planHostedRuntimeCommand = async (id: string,
+    runtimeCommandInput: RuntimeCommandInput, options?: Parameters<typeof customFetch>[1]): Promise<RuntimeCommandPlan> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RuntimeCommandPlan>(getPlanHostedRuntimeCommandUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(runtimeCommandInput)
+  }
+);}
+
+
+
+
+
+export const getPlanHostedRuntimeCommandMutationKey = () => ['planHostedRuntimeCommand'] as const;
+
+export const getPlanHostedRuntimeCommandMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof planHostedRuntimeCommand>>, TError,PlanHostedRuntimeCommandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof planHostedRuntimeCommand>>, TError,PlanHostedRuntimeCommandMutationVariables, TContext> => {
+
+const mutationKey = getPlanHostedRuntimeCommandMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof planHostedRuntimeCommand>>, PlanHostedRuntimeCommandMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  planHostedRuntimeCommand(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlanHostedRuntimeCommandMutationResult = NonNullable<Awaited<ReturnType<typeof planHostedRuntimeCommand>>>
+    export type PlanHostedRuntimeCommandMutationBody = BodyType<RuntimeCommandInput>
+    export type PlanHostedRuntimeCommandMutationError = ErrorType<unknown>
+    export type PlanHostedRuntimeCommandMutationVariables = {id: string;data: BodyType<RuntimeCommandInput>}
+
+    export const usePlanHostedRuntimeCommand = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof planHostedRuntimeCommand>>, TError,PlanHostedRuntimeCommandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof planHostedRuntimeCommand>>,
+        TError,
+        PlanHostedRuntimeCommandMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPlanHostedRuntimeCommandMutationOptions(options), queryClient);
+    }
+
+export const getExecuteHostedRuntimeCommandUrl = (id: string,) => {
+
+
+
+
+  return `/api/manifest/apps/${id}/runtime/execute`
+}
+
+export const executeHostedRuntimeCommand = async (id: string,
+    runtimeCommandExecutionInput: RuntimeCommandExecutionInput, options?: Parameters<typeof customFetch>[1]): Promise<RuntimeCommandExecutionResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RuntimeCommandExecutionResult>(getExecuteHostedRuntimeCommandUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(runtimeCommandExecutionInput)
+  }
+);}
+
+
+
+
+
+export const getExecuteHostedRuntimeCommandMutationKey = () => ['executeHostedRuntimeCommand'] as const;
+
+export const getExecuteHostedRuntimeCommandMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof executeHostedRuntimeCommand>>, TError,ExecuteHostedRuntimeCommandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof executeHostedRuntimeCommand>>, TError,ExecuteHostedRuntimeCommandMutationVariables, TContext> => {
+
+const mutationKey = getExecuteHostedRuntimeCommandMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof executeHostedRuntimeCommand>>, ExecuteHostedRuntimeCommandMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  executeHostedRuntimeCommand(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExecuteHostedRuntimeCommandMutationResult = NonNullable<Awaited<ReturnType<typeof executeHostedRuntimeCommand>>>
+    export type ExecuteHostedRuntimeCommandMutationBody = BodyType<RuntimeCommandExecutionInput>
+    export type ExecuteHostedRuntimeCommandMutationError = ErrorType<unknown>
+    export type ExecuteHostedRuntimeCommandMutationVariables = {id: string;data: BodyType<RuntimeCommandExecutionInput>}
+
+    export const useExecuteHostedRuntimeCommand = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof executeHostedRuntimeCommand>>, TError,ExecuteHostedRuntimeCommandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof executeHostedRuntimeCommand>>,
+        TError,
+        ExecuteHostedRuntimeCommandMutationVariables,
+        TContext
+      > => {
+      return useMutation(getExecuteHostedRuntimeCommandMutationOptions(options), queryClient);
     }
 
 export const getValidateAppUrl = (id: string,) => {

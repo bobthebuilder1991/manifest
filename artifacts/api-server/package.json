@@ -7,6 +7,8 @@
     "test": "node test.mjs",
     "test:audio": "node audio-test.mjs",
     "test:beta": "node --experimental-strip-types --test src/lib/manifest-beta-policy.test.ts",
+    "test:beta:integration": "node beta-test.mjs",
+    "test:hud": "node hud-test.mjs",
     "test:simulator": "node --experimental-strip-types simulator-test.mjs",
     "test:simulator:build": "node --experimental-strip-types simulator-test.mjs --build-only",
     "test:production": "node production-smoke.mjs",
@@ -45,7 +47,10 @@
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
     "@types/node": "catalog:",
+    "@types/pg": "^8.23.1",
     "esbuild-plugin-pino": "^2.3.3",
+    "linkedom": "^0.18.15",
+    "pg": "^8.23.1",
     "pino-pretty": "^13.2.0",
     "thread-stream": "3.1.0"
   }

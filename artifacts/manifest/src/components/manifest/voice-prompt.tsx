@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Mic, Square, ArrowUp, Loader2, Keyboard } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useDictation } from "@/lib/use-dictation";
 import type { AudioSource } from "@/lib/dictation-audio";
+import { microphoneOptions } from "@/lib/microphone-options";
 
 type Props = {
   value: string;
   onChange: (v: string) => void;
   onSubmit: () => void;
   pending?: boolean;
+  submissionDisabled?: boolean;
   pendingLabel?: string;
   submitLabel?: string;
   placeholder?: string;
@@ -20,26 +22,38 @@ type Props = {
   className?: string;
   compact?: boolean;
   testId?: string;
+  label?: string;
+  beforeRecording?:(source:AudioSource)=>void;
 };
 
 export function VoicePrompt({
-  value, onChange, onSubmit, pending, pendingLabel = "Working", submitLabel = "Build it",
+  value, onChange, onSubmit, pending, submissionDisabled, pendingLabel = "Working", submitLabel = "Build it",
   placeholder, voiceEnabled = true, voiceDisabledHint, minLength = 3, className, compact, testId = "prompt",
+  label = "Describe what you want your app to do",
+  beforeRecording,
 }: Props) {
-  const [source, setSource] = useState<AudioSource | "typed">("typed");
+  const capabilities = () => microphoneOptions(typeof window === "undefined" ? {} : window);
+  const [available, setAvailable] = useState(capabilities);
+  const [source, setSource] = useState<AudioSource | "typed">(()=>capabilities().defaultSource);
   const [consent, setConsent] = useState(false);
   const { phase, error, elapsed, start, stop, cancel } = useDictation(value, onChange);
+  useEffect(()=>{
+    const detect=()=>setAvailable(capabilities());
+    window.addEventListener("flutterInAppWebViewPlatformReady",detect);
+    window.addEventListener("focus",detect);
+    return()=>{window.removeEventListener("flutterInAppWebViewPlatformReady",detect);window.removeEventListener("focus",detect);};
+  },[]);
 
   const busy = phase !== "idle";
-  const canSubmit = value.trim().length >= minLength && !pending && !busy;
+  const canSubmit = value.trim().length >= minLength && !pending && !busy && !submissionDisabled;
   const secs = Math.floor(elapsed / 1000);
   const inputId = `input-${testId}`;
   const keyboardHintId = `hint-${testId}-keyboard`;
 
   return (
-    <div className={cn("rounded-2xl border border-card-border bg-card shadow-[0_1px_0_hsl(var(--border)),0_20px_50px_-30px_hsl(226_40%_20%/0.35)]", className)}>
+    <div className={cn("min-w-0 max-w-full rounded-2xl border border-card-border bg-card shadow-[0_1px_0_hsl(var(--border)),0_20px_50px_-30px_hsl(226_40%_20%/0.35)]", className)}>
       <label htmlFor={inputId} className="block px-5 pt-4 text-sm font-medium text-foreground">
-        Describe what you want your app to do
+        {label}
       </label>
       <Textarea
         id={inputId}
@@ -59,19 +73,19 @@ export function VoicePrompt({
         data-testid={`input-${testId}`}
       />
       <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-border px-3 py-2.5">
-        <label className="text-xs">Input source
-          <select aria-label="Input source" value={source} disabled={busy || pending} className="ml-2 rounded border bg-background p-1.5"
+        <label className="flex max-w-full min-w-0 flex-wrap items-center gap-2 text-xs">Input source
+          <select aria-label="Input source" value={source} disabled={busy || pending} className="max-w-full min-w-0 rounded border bg-background p-1.5"
             data-testid={`select-${testId}-source`}
             onChange={e => { setSource(e.target.value as typeof source); setConsent(false); }}>
             <option value="typed">Typed input</option>
-            <option value="browser">Browser microphone</option>
-            <option value="even-glasses">Official Even SDK · G2 microphone</option>
-            <option value="even-phone">Official Even SDK · phone microphone</option>
+            <option value="browser" disabled={!available.browser}>This device microphone{!available.browser?" · unavailable":""}</option>
+            <option value="even-glasses" disabled={!available.host}>G2 glasses microphone{!available.host?" · open in Even app":""}</option>
+            <option value="even-phone" disabled={!available.host}>Phone microphone via Even app{!available.host?" · open in Even app":""}</option>
           </select>
         </label>
         {source !== "typed" && <div className="w-full space-y-2 px-2 text-xs text-muted-foreground">
           <p>Up to 2 minutes; automatically stops and transcribes at the limit. On Stop, audio is sent through Manifest to OpenAI for transcription. Review and edit the text before sending. Manifest does not save audio; provider retention policies apply. Cancel discards local audio; it cannot recall audio already sent.</p>
-          {source.startsWith("even-") && <p>Requires the official Even host and {source === "even-glasses" ? "g2-microphone permission. Creates a dictation startup page on the glasses." : "phone-microphone permission."} Physical G2 microphone capture is unverified.</p>}
+          {source.startsWith("even-") && <p>Even host transport detected, not microphone availability. The host must grant {source === "even-glasses" ? "glasses microphone permission; recording temporarily replaces the HUD." : "phone microphone permission."} Physical G2 capture remains unverified. Recording starts only after you consent and press Start.</p>}
           <label className="flex items-start gap-2 text-foreground">
             <input type="checkbox" checked={consent} disabled={busy || pending || !voiceEnabled}
               data-testid={`checkbox-${testId}-consent`}
@@ -91,7 +105,7 @@ export function VoicePrompt({
         ) : source !== "typed" && (
           <Button
             type="button" variant="outline" size="sm"
-            onClick={() => { void start(source, consent); setConsent(false); }}
+            onClick={() => { beforeRecording?.(source); void start(source, consent); setConsent(false); }}
             disabled={!voiceEnabled || !consent || busy || pending}
             className="gap-2 rounded-full"
             title={!voiceEnabled ? voiceDisabledHint : "Record a dictation, then review the text before building"}

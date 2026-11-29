@@ -12,6 +12,9 @@ import { createCalendarRouter } from "../routes/manifest-calendar";
 import { manifestRouter } from "../routes/manifest";
 import { createOwnedApp, HttpError, buildEditContext } from "./manifest-service";
 import { AppSpecSchema } from "@workspace/manifest-runtime";
+import {createCalendarTools} from "./calendar-tools";
+import {generateRuntimePlan,planOwnedRuntime,executeOwnedRuntime} from "./runtime-command-service";
+import {createRuntimeCommandRouter} from "../routes/manifest-runtime-command";
 
 const event = { summary: "Mock only event", start: "2026-12-01T15:00:00Z", end: "2026-12-01T16:00:00Z" };
 const fixture = AppSpecSchema.parse({ schemaVersion: 1, name: "Calendar fixture", description: "Mock Calendar tests", category: "Utilities",
@@ -53,6 +56,12 @@ async function harness() {
     },
   };
   const service = createCalendarService(provider, () => configured ? cfg : null, () => clock);
+  const tools=createCalendarTools(service);
+  let runtimeSteps:unknown[]=[],modelRequest:Array<{role:string;content:string}>=[];
+  const generator:typeof generateRuntimePlan=async(command,spec,records,screenId,mode,messages,_inspect,_complete,context)=>
+    generateRuntimePlan(command,spec,records,screenId,mode,messages,undefined,async requests=>{
+      modelRequest=requests;return JSON.stringify({status:"ready",message:"Review these proposed Calendar operations.",steps:runtimeSteps});
+    },context);
   const serverApp = express(); serverApp.use(express.json());
   serverApp.use((req, _res, next) => {
     const userId = req.get("x-test-user") || null;
@@ -66,6 +75,10 @@ async function harness() {
     next();
   });
   serverApp.use(createCalendarRouter(service));
+  serverApp.use("/commands",createRuntimeCommandRouter({
+    plan:(owner,id,command,screenId,messages,_generator,timeZone)=>planOwnedRuntime(owner,id,command,screenId,messages,generator,timeZone,tools),
+    execute:(owner,id,token,confirmed,cancelled)=>executeOwnedRuntime(owner,id,token,confirmed,cancelled,tools),
+  }));
   serverApp.use("/main", manifestRouter);
   serverApp.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     res.status(error instanceof HttpError ? error.status : 400).json({ error: error instanceof HttpError ? error.message : "Invalid input" });
@@ -103,9 +116,84 @@ async function harness() {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
   return { users, cfg, service, http, begin, connect, apps, path, grant, expire, prepare, cleanup, access, writes,
+    runtimeSteps:(steps:unknown[])=>{runtimeSteps=steps;},modelRequest:()=>modelRequest,
     mode: (value: string) => { mode = value; }, configured: (value: boolean) => { configured = value; }, advance: (ms: number) => { clock += ms; },
     counts: () => ({ exchanges, refreshes, requests, revocations }) };
 }
+
+const appointment={kind:"calendarCreate",label:"Schedule",summary:"Manifest Demo Test",
+  startLocal:"2026-11-30T10:00:00",endLocal:"2026-11-30T10:15:00",timeZone:"America/New_York"};
+const calendarRead={kind:"calendarRead",label:"Read",timeMin:"2026-11-30T00:00:00-05:00",
+  timeMax:"2026-12-01T00:00:00-05:00",timeZone:"America/New_York"};
+test("signed-in conversational Calendar works for a novel legacy app without changing definition or records",async()=>{
+  const h=await harness(),owner=h.users[0]!;
+  try{
+    await h.connect(owner,"calendar-command");
+    const app=await createOwnedApp({...fixture,name:"Field shift",permissions:[]},owner,"Disposable novel app");
+    const original=JSON.stringify(app.spec);
+    const base=`/commands/apps/${app.id}/runtime`;
+    const command="Schedule a 15-minute meeting tomorrow at 10 AM called Manifest Demo Test on my Google Calendar";
+    h.runtimeSteps([appointment,calendarRead]);
+    const input={command,activeScreenId:"home",timeZone:"America/New_York"};
+    assert.equal((await h.http(owner,`${base}/plan`,"POST",input)).status,403,"OAuth is not an app tool grant");
+    assert.equal(h.writes.length,0);assert.equal(h.counts().requests,0);
+    assert.equal((await h.http(owner,`/main/apps/${app.id}`,"PATCH",{permissions:["calendar.read","calendar.write"]})).status,200);
+    const review=await h.http(owner,`${base}/plan`,"POST",input);
+    assert.equal(review.status,200);assert.equal(review.data.requiresConfirmation,true);
+    assert.equal(review.data.steps[0].summary,"Manifest Demo Test");assert.equal(h.writes.length,0);
+    assert.match(h.modelRequest()[0]!.content,/"connected":true/);
+    assert.match(h.modelRequest()[0]!.content,/"timeZone":"America\/New_York"/);
+    assert.ok(h.modelRequest().some(m=>m.role==="user"&&m.content===command));
+    assert.ok(!JSON.stringify(h.modelRequest()).includes("access-calendar-command"),"tokens never enter model context");
+    const body={planToken:review.data.planToken,confirmed:true};
+    const results=await Promise.all([h.http(owner,`${base}/execute`,"POST",body),h.http(owner,`${base}/execute`,"POST",body)]);
+    assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+    assert.equal(h.writes.length,1);assert.equal(h.writes[0].start.dateTime,"2026-11-30T15:00:00.000Z");
+    assert.equal(h.writes[0].end.dateTime,"2026-11-30T15:15:00.000Z");
+    const output=results.find(r=>r.status===200)!;
+    assert.match(output.data.querySummaries[0],/Event created/);
+    assert.match(output.data.querySummaries[1],/all day/);
+    assert.deepEqual(output.data.app.spec,JSON.parse(original));
+    assert.equal(output.data.app.records.note,app.records.note);
+    assert.equal((await h.http(h.users[1]!,`${base}/plan`,"POST",input)).status,404);
+  }finally{await h.cleanup();}
+});
+test("conversational Calendar cancellation, missing confirmation, changed grants and replay never write",async()=>{
+  const h=await harness(),owner=h.users[0]!,base=`/commands/apps/${h.apps[0]!.id}/runtime`;
+  const input={command:"put a short appointment on my calendar",activeScreenId:"home",timeZone:"America/New_York"};
+  try{
+    await h.connect(owner,"cancel-test");await h.grant();h.runtimeSteps([appointment]);
+    let review=await h.http(owner,`${base}/plan`,"POST",input);
+    assert.equal(review.status,200);
+    assert.equal((await h.http(owner,`${base}/execute`,"POST",{planToken:review.data.planToken,confirmed:false})).status,400);
+    assert.equal((await h.http(owner,`${base}/execute`,"POST",{planToken:review.data.planToken,confirmed:false,cancelled:true})).status,200);
+    assert.equal((await h.http(owner,`${base}/execute`,"POST",{planToken:review.data.planToken,confirmed:true})).status,409);
+    review=await h.http(owner,`${base}/plan`,"POST",input);
+    assert.equal(review.status,200);
+    await h.http(owner,`/main/apps/${h.apps[0]!.id}`,"PATCH",{permissions:[]});
+    assert.equal((await h.http(owner,`${base}/execute`,"POST",{planToken:review.data.planToken,confirmed:true})).status,409);
+    assert.equal(h.writes.length,0);
+  }finally{await h.cleanup();}
+});
+test("conversational Calendar provider failures consume attempts and configuration/disconnection fail closed",async()=>{
+  const h=await harness(),owner=h.users[0]!,base=`/commands/apps/${h.apps[0]!.id}/runtime`;
+  const input={command:"schedule my field visit",activeScreenId:"home",timeZone:"America/New_York"};
+  try{
+    await h.grant();h.runtimeSteps([appointment]);
+    assert.equal((await h.http(owner,`${base}/plan`,"POST",input)).status,409);
+    await h.connect(owner,"fail-test");
+    h.configured(false);
+    assert.equal((await h.http(owner,`${base}/plan`,"POST",input)).status,503);
+    h.configured(true);
+    const review=await h.http(owner,`${base}/plan`,"POST",input);
+    assert.equal(review.status,200);h.mode("transport_error");
+    const body={planToken:review.data.planToken,confirmed:true};
+    assert.equal((await h.http(owner,`${base}/execute`,"POST",body)).status,502);
+    const count=h.counts().requests;
+    assert.equal((await h.http(owner,`${base}/execute`,"POST",body)).status,409);
+    assert.equal(h.counts().requests,count,"no automatic or replayed Google write");
+  }finally{await h.cleanup();}
+});
 
 test("Calendar encryption is authenticated and owner-bound; configuration fails closed", () => {
   const key = randomBytes(32), value = seal({ refresh: "private-token" }, "owner-a", key);

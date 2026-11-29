@@ -2,11 +2,26 @@ import OpenAI from "openai";
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { db, manifestApps, manifestVersions, type ManifestAppRow } from "@workspace/db";
-import { AppSpecSchema, validateDefinition, initializeRecords, migrateRecords, type AppSpec } from "@workspace/manifest-runtime";
+import { AppSpecSchema, semanticLanguageInstructions,validateDefinition, initializeRecords, migrateRecords, type AppSpec } from "@workspace/manifest-runtime";
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import { GetAppResponse } from "@workspace/api-zod";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
+}
+// The runtime definition is authoritative. Generated API validators must not
+// silently remove supported operands/metadata and deliver an unrenderable app.
+// Run before any definition commit, not after a successful write.
+export function assertSpecTransport(spec: AppSpec, serializer:z.ZodType=GetAppResponse.shape.spec):AppSpec {
+  const canonical=AppSpecSchema.parse(spec);
+  let transported:unknown;
+  try { transported=serializer.parse(canonical); } catch {
+    throw new HttpError(503,"The server's app response schema is incompatible with this definition. No definition was saved. Please update the server and retry.");
+  }
+  if(!isDeepStrictEqual(canonical,transported))
+    throw new HttpError(503,"The server's app response schema would lose definition fields. No definition was saved. Please update the server and retry.");
+  return canonical;
 }
 export function appView(row: ManifestAppRow) {
   const { ownerId: _owner, shareToken: _token, ...app } = row;
@@ -126,6 +141,7 @@ export function editPreservationErrors(previousInput:unknown,nextInput:unknown) 
 }
 
 export async function createOwnedApp(spec: AppSpec, ownerId: string, note: string, conversation: ManifestAppRow["conversation"] = []) {
+  spec=assertSpecTransport(spec);
   return db.transaction(async tx => {
     const [app] = await tx.insert(manifestApps).values({
       id: randomUUID(), ownerId, name: spec.name, description: spec.description, category: spec.category, spec, conversation, records:initializeRecords(spec),
@@ -143,6 +159,7 @@ export async function newVersion(
   app: ManifestAppRow, spec: AppSpec, note: string,
   conversationAppend?:ManifestAppRow["conversation"],
 ) {
+  spec=assertSpecTransport(spec);
   return db.transaction(async tx => {
     const [current]=await tx.select().from(manifestApps)
       .where(and(eq(manifestApps.id,app.id),eq(manifestApps.ownerId,app.ownerId))).for("update");
@@ -211,11 +228,12 @@ export async function generateApp(
   const client = openaiClient();
   const editContext=previous?buildEditContext(previous).modelContext:undefined;
   const system = `You are Manifest, a conversational creator of safe personal applications for Even Realities G2 and R1.
+${semanticLanguageInstructions()}
 Build genuinely novel tools from arbitrary prompts using ONLY the capabilities in the schema below.
 Output one JSON object {kind:"clarification"|"app",message:string,questions?:string[],spec?:AppSpec}.
 Ask concise clarifying questions ONLY if necessary to determine the actual tool; otherwise produce a complete useful multi-screen app.
 For edits, the following server-loaded edit context is authoritative and already contains the current saved app definition, schema version, stable identifiers, and capability registry. NEVER ask the user to provide app JSON, a spec, schema, screen IDs, collection IDs, field keys, or other internal identifiers. Resolve those from the supplied context. Ask questions only about the user's intended behavior. Never request runtime records, secrets, credentials, or unnecessary personal information.
-Do not emit arbitrary code, AI at runtime, background notifications, unsupported integrations, camera/speaker APIs, automatic calendar operations or claims of hardware verification.
+Do not emit arbitrary code, generated provider/tool integrations, background notifications, unsupported integrations, camera/speaker APIs, automatic calendar operations or claims of hardware verification. Platform-provided conversational runtime operation is separate from deterministic app definitions.
 Supported: text, counters, foreground timers, checklists, companion forms, typed persistent collections, generic create/update/delete and relationships, dynamic record forms/lists, arithmetic, collection aggregates, per-minute rates, conditional visibility, event-driven on-screen warning rules, screen navigation, action history and undo.
 Dates and search ARE supported runtime capabilities, not G2 restrictions. Set timeZone to the user's IANA timezone when known, otherwise UTC and disclose that default. date fields store real YYYY-MM-DD calendar dates; datetime stores ISO instants with Z or a numeric offset. Use filters with operators overdue, upcoming (days defaults 7), today, before/after/on_or_before/on_or_after; do not hardcode today's date or ask users to manually mark dates overdue. Relative comparisons use the app timezone; date-only overdue means before the current local date, datetime overdue means before now.
 Make collectionList blocks searchable:true with optional searchFields/filterFields, filters (AND), sort:{field,direction:"asc"|"desc"}, pageSize (1..50). Companion and exported apps expose search, filter, sort and pagination controls. Prefer enum fields with options:[{value:"stable_code",label:"Human label"}] for statuses/categories and relation fields for references. Aggregate/rule filter values MUST match enum value codes, not labels. Never use fragile free-text fields for finite states or manually entered aggregate totals.
@@ -224,6 +242,8 @@ Generate schemaVersion 2 for new or edited apps. Collection state is separate fr
 Collection operations execute when the user acts in the companion or the app. Record rules fire on matching create/update/delete events. Timer completion is observed while the app is foregrounded. Warnings appear on screen; there are no background alarms, push notifications or audio alerts.
 Every collection you add needs both a bound recordForm for creation/editing and a collectionList for viewing saved records. Defining an unreachable collection is not a completed feature. Add new screens when preserving old controls leaves insufficient space; the platform allows up to 16 screens. Historical statistics must aggregate the persistent records, not ask the user to re-enter totals in ordinary form fields.
 Use collection aggregates for counts, sums, averages and filtered percentages. Use rate_per_minute with a declared timer as durationSource; use aggregate blocks for percent-of-records outputs. Relationships only link declared collections.
+Semantic validation matters as much as valid JSON. When several views describe one computed status, declare its meaning once as collection.predicates:[{id,label,condition:{field,operator,valueField}}] (literal value is allowed only if the requested meaning is a constant). Bind collectionList and aggregate blocks with predicateId. Their additional filters must not contradict that meaning; validation rejects conflicting operands/operators.
+Distinguish a per-record boundary from zero: low/nonzero is possible; empty/zero is a separate status. For a record-specific minimum/target/limit, compare the measure against that SAME row's boundary using valueField, not a constant zero or a global example value. Apply this across domains, including attainment, capacity and supplies. Choose lt versus lte from the intended boundary and describe it accurately. Never label a zero-only view as a per-record threshold view. Keep list, count, percentage and explanatory copy consistent. Do not replace existing user thresholds or add redundant entry fields.
 Calendar permissions are declarations only; calendar read/write is available separately in companion UI after the signed-in owner connects their own Google account and explicitly grants this app permission. Workspace connector credentials are never used. Never embed invented event details as live data.
 App-specific records are separate and must NEVER be embedded in spec. Do not put personal records or conversation content in static display copy.
 For edits preserve IDs and field keys unless explicitly renamed with a migration. Never remove or overwrite user records to simplify a definition edit.
@@ -256,8 +276,8 @@ Schema: ${specification}`;
       return {kind:"app" as const,message:envelope.message,spec,questions:undefined};
     } catch(error) {
       if (attempt === 2) throw new HttpError(422,previous
-        ?"The edit could not be applied safely while preserving your app context and existing identifiers. No app data was changed. Try a smaller edit or reload the latest version."
-        :"The generated app did not pass safety or HUD validation after repair. Try a smaller scope or more specific instructions.");
+        ?"I couldn't safely validate the generated edit while preserving your app and records. Nothing changed. You can retry the same request."
+        :"I couldn't safely validate the generated app after internal repair. No app was saved. You can retry the same request.");
       history.push({role:"assistant",content:text},{role:"user",content:`Repair the JSON definition. Validation errors: ${String(error).slice(0,5000)}. Return the complete corrected envelope.`});
     }
   }
@@ -279,9 +299,9 @@ export async function editOwnedApp(
     return {kind:"clarification" as const,message:result.message,questions:result.questions??[]};
   }
   const validation=validateDefinition(result.spec);
-  if(!validation.valid) throw new HttpError(422,"The edit did not pass app safety and layout checks. No app data was changed. Try a smaller edit.");
+  if(!validation.valid) throw new HttpError(422,"I couldn't safely validate the generated edit. No app data changed. You can retry the same request.");
   const preservationErrors=editPreservationErrors(spec,result.spec);
-  if(preservationErrors.length) throw new HttpError(422,"This edit would remove existing app identifiers or records. No app data was changed. Try again with a migration that preserves the current records.");
+  if(preservationErrors.length) throw new HttpError(422,"The generated edit did not preserve your existing app safely. Nothing changed. You can retry the same request.");
   const updated=await newVersion(app,result.spec,prompt,entries);
   return {kind:"edited" as const,message:result.message,app:appView(updated)};
 }

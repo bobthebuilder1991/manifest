@@ -4,6 +4,8 @@ import {
   type ErrorInfo,
   type ReactNode,
 } from 'react';
+import {renderDiagnostic} from "@/lib/render-diagnostics";
+import {RecoveryActions} from "@/components/manifest/recovery-actions";
 
 export interface ErrorFallbackProps {
   error: Error;
@@ -35,7 +37,7 @@ function toError(value: unknown): Error {
   }
 }
 
-function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
+function DefaultFallback({ error }: ErrorFallbackProps) {
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 p-6">
       <div className="max-w-lg w-full text-center">
@@ -46,19 +48,20 @@ function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
           This part of the app hit an error. The rest of the app is still
           running.
         </p>
+        <p className="mt-3 break-all font-mono text-xs text-gray-600">
+          Diagnostic: {renderDiagnostic(error)}
+        </p>
+        <p className="mt-2 text-sm text-gray-600">
+          A saved change may already have completed. Reload and check its saved
+          version before submitting the same change again.
+        </p>
+        <RecoveryActions/>
         {/* Dev only: messages can carry API responses and other internals. */}
         {import.meta.env.DEV ? (
-          <pre className="mt-4 overflow-x-auto rounded bg-gray-100 p-3 text-left text-xs text-gray-800">
+          <pre className="mt-4 max-h-48 overflow-auto rounded bg-gray-100 p-3 text-left text-xs text-gray-800">
             {error.message || String(error)}
           </pre>
         ) : null}
-        <button
-          type="button"
-          onClick={resetError}
-          className="mt-4 rounded bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700"
-        >
-          Try again
-        </button>
       </div>
     </div>
   );
@@ -75,6 +78,10 @@ export class ErrorBoundary extends Component<
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
+    if(!import.meta.env.DEV) {
+      console.error("Manifest render failure:",renderDiagnostic(toError(error)));
+      return;
+    }
     console.error(
       'ErrorBoundary caught an error:',
       toError(error),
@@ -92,6 +99,8 @@ export class ErrorBoundary extends Component<
   }
 
   resetError = (): void => {
+    // Internal route-key reset only. The visible recovery action does a document
+    // reload: clearing this flag alone rethrows identical cached render errors.
     this.setState({ error: null });
   };
 

@@ -1,19 +1,13 @@
 {
-  "baseCommit": "42ad5de6d77b3f6b0a72bd1e2830d36eeb664241",
-  "uncommittedPaths": [
-    ".replit",
-    "LICENSE",
-    "README.md",
-    "artifacts/api-server/src/lib/calendar.integration.test.ts",
-    "artifacts/api-server/src/routes/manifest-calendar.ts",
-    "artifacts/mockup-sandbox/src/.generated/mockup-components.ts",
-    "docs/AUDIO-VERIFICATION.md",
-    "docs/HACKATHON-SUBMISSION-READINESS.md",
-    "pnpm-lock.yaml",
-    "pnpm-workspace.yaml"
+  "workspaceBaseCommit": "667cf4f3e3006f2db8e98e61118137f284f917db",
+  "workingTreeChanges": [
+    " M README.md",
+    "?? docs/SOURCE-DELIVERY-VERIFICATION.md",
+    "?? docs/SOURCE-SETUP.md",
+    "?? scripts/prepare-submission-source.py"
   ],
-  "newSourcePaths": [
-    "docs/PUBLIC-SOURCE-SECURITY.md"
-  ],
-  "note": "Working-tree source snapshot; no Git history included."
+  "sourceFilesCopied": 388,
+  "gitHistoryIncluded": false,
+  "privateUserDataIncluded": false,
+  "note": "Source-only snapshot with placeholder .env.example and hardened public ignore rules."
 }

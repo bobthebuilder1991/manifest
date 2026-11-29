@@ -11,6 +11,7 @@ export interface CollectionCondition {
   field: string;
   operator: CollectionConditionOperator;
   value?: unknown;
+  valueField?: string;
   /**
      * @minimum 0
      * @maximum 3650

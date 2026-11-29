@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-2">
+        <nav className="flex flex-wrap gap-1 px-3 pb-2">
           {NAV.map(({ href, label }) => (
             <Link key={href} href={href} className={cn("whitespace-nowrap rounded-full px-3 py-1.5 text-[13px]", active(href) ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
               {label}

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CollectionField } from './collectionField.ts';
+import type { CollectionPredicate } from './collectionPredicate.ts';
 
 export interface Collection {
   id: string;
@@ -16,4 +17,6 @@ export interface Collection {
      * @maxItems 12
      */
   fields: CollectionField[];
+  /** @maxItems 12 */
+  predicates?: CollectionPredicate[];
 }

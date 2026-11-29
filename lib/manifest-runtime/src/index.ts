@@ -1,7 +1,21 @@
+export { openCaptureSession, capturePage, capturePageWithMenu, INPUT_CONTAINER_ID, DISPLAY_CONTAINER_ID } from "./even-capture.ts";
+export type { CaptureDiagnostic, CaptureSession, CaptureHost } from "./even-capture.ts";
+export {createHudTrace, projectEvenInput, observeEvenTransport, safeTraceError} from "./hud-trace.ts";
+export type {HudTraceSink} from "./hud-trace.ts";
 import { z } from "zod";
 import { ConditionSchema, QueryStateSchema, SortSchema, TimeZoneSchema, DateValueSchema, DateTimeValueSchema, conditionErrors, matchesCondition, selectRows, localDate, type QueryState } from "./collection-query.ts";
+export {RuntimeCommandPlanSchema,RuntimePlannerActionSchema,RuntimeCommandClarification,RuntimeCommandPlanningError,interpretRuntimeCommand,runtimeSemanticFocus,semanticLanguageInstructions,runtimePlanningInstructions,validateRuntimeCommandPlan,executeRuntimeCommand} from "./runtime-command.ts";
+export type {RuntimeCommandMode,RuntimeCommandPlan} from "./runtime-command.ts";
+export {CalendarStepSchema,calendarStepDetails,calendarInstant,validTimeZone,formatCalendarHud} from "./calendar-intent.ts";
 export { ConditionSchema, QueryStateSchema, TimeZoneSchema, DateValueSchema, DateTimeValueSchema, localDate };
 export type { QueryState, QueryCondition } from "./collection-query.ts";
+export { decodeEvenGesture, hudTargets, createHudController, timerButtonLabel } from "./hud-interaction.ts";
+export type { HudGesture, HudDrafts, HudAction, HudTarget } from "./hud-interaction.ts";
+export {createScreenMenu, truncateMenuName, MAX_CONTEXT_MENU_ITEMS} from "./hud-menu.ts";
+export type {ManifestMenu, ManifestMenuItem} from "./hud-menu.ts";
+export {hasEvenHost} from "./even-host.ts";
+export {buildHudVisual,visualFromText} from "./hud-visual.ts";
+export type {HudVisual,HudVisualOptions} from "./hud-visual.ts";
 
 const key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/).refine(v => !["__proto__", "constructor", "prototype"].includes(v), "Reserved identifier");
 const finite = z.number().finite().min(-1e12).max(1e12);
@@ -22,6 +36,9 @@ const CollectionFieldSchema = z.object({
 export const CollectionSchema = z.object({
   id: key, label: z.string().min(1).max(40),
   fields: z.array(CollectionFieldSchema).min(1).max(12),
+  predicates: z.array(z.object({
+    id: key, label: z.string().min(1).max(60), condition: ConditionSchema,
+  }).strict()).max(12).optional(),
 }).strict();
 
 export const BlockSchema = z.object({
@@ -38,6 +55,7 @@ export const BlockSchema = z.object({
   target: key.optional(),
   visibleWhen: z.object({ key, operator: z.enum(["eq", "gt", "lt"]), value: scalar }).strict().optional(),
   collectionId: key.optional(),
+  predicateId: key.optional(),
   displayFields: z.array(key).max(4).optional(),
   groupBy: key.optional(),
   aggregate: z.enum(["count", "sum", "average", "min", "max", "percent"]).optional(),
@@ -122,6 +140,11 @@ export const AppSpecSchema = z.object({
     ids.add(collection.id);
     const fieldKeys = collection.fields.map(f => f.key);
     if (new Set(fieldKeys).size !== fieldKeys.length) ctx.addIssue({ code: "custom", message: `Duplicate field in collection ${collection.id}` });
+    const predicateIds = (collection.predicates??[]).map(p=>p.id);
+    if(new Set(predicateIds).size!==predicateIds.length)ctx.addIssue({code:"custom",message:`Duplicate predicate in ${collection.id}`});
+    for(const predicate of collection.predicates??[])
+      for(const message of conditionErrors(predicate.condition,collection.fields))
+        ctx.addIssue({code:"custom",message:`${collection.id}.${predicate.id}: ${message}`});
     for (const field of collection.fields) {
       if (field.type === "relation" && !collectionIds.has(field.targetCollection!))
         ctx.addIssue({ code: "custom", message: `Unknown relationship target ${field.targetCollection}` });
@@ -137,6 +160,17 @@ export const AppSpecSchema = z.object({
     if (b.aggregateField && !collectionById.get(b.collectionId!)?.fields.some(f => f.key === b.aggregateField && f.type === "number"))
       ctx.addIssue({ code: "custom", message: `Aggregate ${b.id} requires a numeric field` });
     const fields=collectionById.get(b.collectionId!)?.fields??[];
+    if(b.predicateId){
+      const predicate=collectionById.get(b.collectionId!)?.predicates?.find(p=>p.id===b.predicateId);
+      if(!predicate||!["collectionList","aggregate"].includes(b.type))
+        ctx.addIssue({code:"custom",message:`Unknown or inapplicable predicate in ${b.id}`});
+      if(predicate)for(const filter of [...(b.filters??[]),...(b.filter?[b.filter]:[])]){
+        const expected=predicate.condition;
+        if(filter.field===expected.field&&(filter.operator!==expected.operator||
+          filter.valueField!==expected.valueField||filter.value!==expected.value||filter.days!==expected.days))
+          ctx.addIssue({code:"custom",message:`${b.id}: filter contradicts its declared semantic predicate ${predicate.id}`});
+      }
+    }
     for(const filter of [...(b.filters??[]),...(b.filter?[b.filter]:[])])
       for(const message of conditionErrors(filter,fields))ctx.addIssue({code:"custom",message:`${b.id}: ${message}`});
     for(const field of [...(b.searchFields??[]),...(b.filterFields??[]),...(b.sort?[b.sort.field]:[])])
@@ -144,7 +178,7 @@ export const AppSpecSchema = z.object({
     if((b.searchable||b.searchFields||b.filterFields||b.sort||b.pageSize)&&b.type!=="collectionList")ctx.addIssue({code:"custom",message:"Query controls are only valid on collectionList blocks"});
     if (b.type === "aggregate" && ["sum", "average", "min", "max"].includes(b.aggregate!) && !b.aggregateField)
       ctx.addIssue({ code: "custom", message: `${b.aggregate} requires aggregateField`, path: ["aggregateField"] });
-    if (b.type === "aggregate" && b.aggregate === "percent" && !b.filter)
+    if (b.type === "aggregate" && b.aggregate === "percent" && !b.filter && !b.filters?.length && !b.predicateId)
       ctx.addIssue({ code: "custom", message: "percent requires a filter", path: ["filter"] });
     if (b.type === "calculation" && b.operation === "rate_per_minute" && blockById.get(b.durationSource!)?.type !== "timer")
       ctx.addIssue({ code: "custom", message: "durationSource must reference a timer" });
@@ -259,20 +293,34 @@ export function initializeRecords(spec: AppSpec, records: Records = {}): Records
   return out;
 }
 
-export const ActionSchema = z.object({
+export const ActionBaseSchema = z.object({
   blockId: key.optional(), collectionId: key.optional(), recordId: z.string().min(1).max(100).optional(),
-  action: z.enum(["increment", "decrement", "reset", "start", "pause", "toggle", "submit", "recordCreate", "recordUpdate", "recordDelete", "undo", "dismissNotice", "query", "tick"]),
+  action: z.enum(["increment", "decrement", "adjust", "reset", "start", "pause", "toggle", "submit", "recordCreate", "recordUpdate", "recordAdjust", "recordDelete", "undo", "dismissNotice", "query", "tick"]),
   actionId:z.string().min(1).max(100).optional(),
+  delta:finite.optional(),
+  adjustments:z.record(key,finite).refine(v=>Object.keys(v).length>0&&Object.keys(v).length<=12,"Use one to twelve numeric adjustments").optional(),
+  match:z.record(key,z.union([z.string().max(500),finite,z.boolean()])).refine(v=>Object.keys(v).length>0&&Object.keys(v).length<=12,"Use one to twelve identifying fields").optional(),
   query:QueryStateSchema.optional(),
   index: z.number().int().min(0).max(5).optional(),
   noticeId: z.string().max(240).optional(),
   values: z.record(z.string(), z.union([z.string().max(500), finite, z.boolean(), z.array(z.string().max(100)).max(50)])).optional(),
-}).strict().superRefine((action, ctx) => {
-  const collectionAction = ["recordCreate", "recordUpdate", "recordDelete"].includes(action.action);
+}).strict();
+export const ActionSchema = ActionBaseSchema.superRefine((action, ctx) => {
+  const collectionAction = ["recordCreate", "recordUpdate", "recordAdjust", "recordDelete"].includes(action.action);
   if (collectionAction !== Boolean(action.collectionId)) ctx.addIssue({ code: "custom", message: "Collection actions require collectionId only" });
-  if (["recordUpdate", "recordDelete"].includes(action.action) !== Boolean(action.recordId))
+  if (["recordUpdate", "recordAdjust", "recordDelete"].includes(action.action) !== Boolean(action.recordId))
     ctx.addIssue({ code: "custom", message: "Record update/delete require recordId" });
   if (action.action === "undo" && (action.blockId || action.collectionId)) ctx.addIssue({ code: "custom", message: "Undo is app-wide" });
+  if ((action.action === "adjust") !== (action.delta !== undefined)) ctx.addIssue({ code: "custom", message: "Counter adjustments require one finite delta" });
+  if (action.action === "adjust" && action.collectionId) ctx.addIssue({ code: "custom", message: "Counter adjustments do not use collectionId" });
+  if((action.action==="recordAdjust")!==Boolean(action.adjustments))
+    ctx.addIssue({code:"custom",message:"Only recordAdjust accepts numeric adjustments"});
+  if(action.action==="recordAdjust"&&action.values)
+    ctx.addIssue({code:"custom",message:"Record adjustments cannot also replace values"});
+  if(action.action==="recordAdjust"&&!action.match)
+    ctx.addIssue({code:"custom",message:"Record adjustments require identifying field values"});
+  if(action.match&&!["recordUpdate","recordAdjust","recordDelete"].includes(action.action))
+    ctx.addIssue({code:"custom",message:"Identifying fields only apply to existing-record mutations"});
   if (action.action === "dismissNotice" && !action.noticeId) ctx.addIssue({ code: "custom", message: "Dismiss requires noticeId" });
   if (!collectionAction && !["undo", "dismissNotice","tick"].includes(action.action) && !action.blockId)
     ctx.addIssue({ code: "custom", message: "Block action requires blockId" });
@@ -309,7 +357,7 @@ export function queryCollection(spec:AppSpec,records:Records,block:Block,now=Dat
   const collection=spec.collections?.find(item=>item.id===block.collectionId);
   if(!collection)throw new Error("Unknown query collection");
   const saved=QueryStateSchema.parse(override??records.__manifestQueries?.[block.id]??{});
-  const filters=[...(block.filters??[]),...(block.filter?[block.filter]:[]),...(saved.filters??[])];
+  const filters=[...(saved.replaceFilters?[]:collectionBlockFilters(spec,block)),...(saved.filters??[])];
   const options={...saved,filters,sort:saved.sort??block.sort,pageSize:saved.pageSize??block.pageSize??10,searchFields:block.searchFields};
   return selectRows(rowsFor(records,collection.id),collection.fields,options,now,spec.timeZone??"UTC",(field,value)=>{
     const target=spec.collections?.find(item=>item.id===field.targetCollection);
@@ -317,6 +365,11 @@ export function queryCollection(spec:AppSpec,records:Records,block:Block,now=Dat
     const ids=Array.isArray(value)?value:[value];
     return ids.map(id=>String(rowsFor(records,target?.id??"").find(row=>row.id===id)?.[label?.key??"id"]??id??"")).join(" ");
   });
+}
+/** One declared meaning shared by list views, aggregates and runtime answers. */
+export function collectionBlockFilters(spec:AppSpec|undefined,block:Block){
+  const predicate=spec?.collections?.find(c=>c.id===block.collectionId)?.predicates?.find(p=>p.id===block.predicateId);
+  return [...(predicate?[predicate.condition]:[]),...(block.filters??[]),...(block.filter?[block.filter]:[])];
 }
 function timerElapsed(block: Block, data: Records, now: number) {
   const duration = block.duration ?? 0;
@@ -338,7 +391,7 @@ export function getBlockValue(block: Block, records: Records, now = Date.now(), 
     case "aggregate": {
       const allRows = rowsFor(records, block.collectionId!);
       const fields=spec?.collections?.find(item=>item.id===block.collectionId)?.fields??[];
-      const selected = allRows.filter(row => [...(block.filters??[]),...(block.filter?[block.filter]:[])].every(filter=>matches(row,filter,fields,now,spec)));
+      const selected = allRows.filter(row => collectionBlockFilters(spec,block).every(filter=>matches(row,filter,fields,now,spec)));
       const calculate = (picked: Records[], denominator = picked.length) => {
         if (block.aggregate === "count") return picked.length;
         if (block.aggregate === "percent") return denominator ? Math.round(picked.length / denominator * 1000) / 10 : 0;
@@ -460,6 +513,17 @@ function applyActionInternal(spec: AppSpec, records: Records, input: RuntimeActi
     const collection = spec.collections?.find(c => c.id === action.collectionId);
     if (!collection) throw new Error("Unknown collection");
     const current = rowsFor(out, collection.id);
+    if(action.action==="recordAdjust") {
+      const before=current.find(row=>row.id===action.recordId);
+      if(!before)throw new Error("Record no longer exists");
+      const values:Records={};
+      for(const [field,delta] of Object.entries(action.adjustments!)){
+        if(collection.fields.find(f=>f.key===field)?.type!=="number"||typeof before[field]!=="number")
+          throw new Error("Adjustments require an existing declared numeric field");
+        values[field]=finite.parse(before[field]+delta);
+      }
+      return applyActionInternal(spec,out,{action:"recordUpdate",collectionId:collection.id,recordId:before.id,values},now);
+    }
     if (action.action === "recordCreate" || action.action === "recordUpdate") {
       if (!action.values || Object.keys(action.values).some(k => !collection.fields.some(f => f.key === k)))
         throw new Error("Record values do not match the collection fields");
@@ -524,13 +588,16 @@ function applyActionInternal(spec: AppSpec, records: Records, input: RuntimeActi
   if (!block) throw new Error("Unknown block");
   if (!isVisible(block, out)) throw new Error("This control is not currently available");
   const { action: op } = action;
-  if (block.type === "counter" && ["increment", "decrement", "reset"].includes(op)) {
-    const value = op === "reset" ? block.initial ?? 0 : getBlockValue(block, out, now, spec) + (block.step ?? 1) * (op === "decrement" ? -1 : 1);
+  if (block.type === "counter" && ["increment", "decrement", "adjust", "reset"].includes(op)) {
+    const value = op === "reset" ? block.initial ?? 0
+      : op === "adjust" ? getBlockValue(block, out, now, spec) + finite.parse(action.delta)
+      : getBlockValue(block, out, now, spec) + (block.step ?? 1) * (op === "decrement" ? -1 : 1);
     pushUndo(out, { kind: "block", blockId: block.id, existed: Object.hasOwn(out, block.id), value: out[block.id] }, metaBefore);
     out[block.id] = finite.parse(value);
   } else if (block.type === "timer" && ["start", "pause", "reset"].includes(op)) {
     pushUndo(out, { kind: "block", blockId: block.id, existed: Object.hasOwn(out, block.id), value: out[block.id] }, metaBefore);
     out[block.id] = { remaining: op === "reset" ? block.duration : getBlockValue(block, out, now, spec), startedAt: op === "start" ? now : null,
+      hasStarted: op === "reset" ? false : op === "start" ? true : (out[block.id]?.hasStarted ?? (out[block.id]?.startedAt != null || getBlockValue(block, out, now, spec) < block.duration!)),
       runId:op==="reset"?crypto.randomUUID():out[block.id]?.runId??out[block.id]?.startedAt??crypto.randomUUID() };
   } else if (block.type === "checklist" && op === "toggle") {
     const index = action.index;
@@ -565,6 +632,7 @@ export function applyAction(spec:AppSpec,records:Records,input:RuntimeAction,now
   const action=ActionSchema.parse(input);
   if(action.actionId&&records[runtimeMetaKey]?.receipts?.includes(action.actionId))return structuredClone(records);
   let out=applyActionInternal(spec,records,action,now);
+  if(!["undo","query","tick","dismissNotice"].includes(action.action))delete out.__manifestCommandContext;
   const initialMeta=initializeRecords(spec,records)[runtimeMetaKey];
   const processed={...(out[runtimeMetaKey]?.processed??{})};
   let effects=0;
@@ -575,7 +643,7 @@ export function applyAction(spec:AppSpec,records:Records,input:RuntimeAction,now
       const timer=spec.screens.flatMap(screen=>screen.blocks).find(block=>block.id===rule.blockId);
       if(timer&&typeof out[timer.id]?.startedAt==="number"&&getBlockValue(timer,out,now,spec)<=0){eventKey=timerEffectKey(rule,out);eventToken=out[timer.id].runId??out[timer.id].startedAt;}
     } else if(rule.collectionId===action.collectionId&&
-      ((action.action==="recordCreate"&&rule.event==="record.created")||(action.action==="recordUpdate"&&rule.event==="record.updated"))){
+      ((action.action==="recordCreate"&&rule.event==="record.created")||(["recordUpdate","recordAdjust"].includes(action.action)&&rule.event==="record.updated"))){
       row=action.action==="recordCreate"?rowsFor(out,action.collectionId!).at(-1):rowsFor(out,action.collectionId!).find(item=>item.id===action.recordId);
       if(row&&(!rule.when||matches(row,rule.when,spec.collections?.find(item=>item.id===rule.collectionId)?.fields??[],now,spec)))
         {eventKey=`record:${rule.id}:${row.id}`;eventToken=rule.oncePerRecord===false?row.__revision??0:"once";}

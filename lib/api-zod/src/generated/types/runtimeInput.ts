@@ -8,11 +8,15 @@
 import type { CollectionQuery } from './collectionQuery.ts';
 import type { JsonObject } from './jsonObject.ts';
 import type { RuntimeInputAction } from './runtimeInputAction.ts';
+import type { RuntimeInputAdjustments } from './runtimeInputAdjustments.ts';
 
 export interface RuntimeInput {
   blockId?: string;
   action: RuntimeInputAction;
   actionId?: string;
+  delta?: number;
+  adjustments?: RuntimeInputAdjustments;
+  match?: JsonObject;
   query?: CollectionQuery;
   collectionId?: string;
   recordId?: string;

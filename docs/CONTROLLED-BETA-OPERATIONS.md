@@ -1,5 +1,8 @@
 # Controlled beta operational settings
 
+For the confirmed missing-table incident, read-only startup/readiness checks
+and safe owner-reviewed deployment steps, see [Beta storage readiness](BETA-STORAGE-READINESS.md).
+
 ## Current gates
 
 In production, `/api/manifest/*` is denied unless a verified Clerk identity is in `MANIFEST_BETA_TESTER_IDS`. Set the server-side Secret as comma- or newline-separated Clerk user IDs. The value is never returned by the API. Missing configuration denies all Manifest routes, including shared-app links; `/api/healthz` remains a liveness probe.

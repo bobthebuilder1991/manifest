@@ -60,6 +60,20 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DictationText" }
+  /manifest/runtime/standalone-plan:
+    post:
+      operationId: planStandaloneRuntimeCommand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StandaloneRuntimeCommandInput" }
+      responses:
+        "200":
+          description: Validated plan for local standalone execution; no records are persisted by Manifest
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RuntimeCommandPlan" }
   /manifest/download/{key}/{kind}:
     get:
       operationId: downloadRelease
@@ -204,6 +218,38 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ManifestApp" }
+  /manifest/apps/{id}/runtime/plan:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: planHostedRuntimeCommand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RuntimeCommandInput" }
+      responses:
+        "200":
+          description: Owner-scoped safe command plan; private records are not returned in the plan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RuntimeCommandPlan" }
+  /manifest/apps/{id}/runtime/execute:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: executeHostedRuntimeCommand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RuntimeCommandExecutionInput" }
+      responses:
+        "200":
+          description: Ordered, owner-scoped app actions with persistence and query summaries
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RuntimeCommandExecutionResult" }
   /manifest/apps/{id}/validate:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -354,6 +400,7 @@ components:
         visibleWhen: { $ref: "#/components/schemas/VisibilityCondition" }
         collectionId: { type: string }
         displayFields: { type: array, items: { type: string }, maxItems: 4 }
+        predicateId: { type: string }
         groupBy: { type: string }
         aggregate: { type: string, enum: [count, sum, average, min, max, percent] }
         aggregateField: { type: string }
@@ -374,6 +421,7 @@ components:
       type: object
       properties:
         text: { type: string, maxLength: 300 }
+        replaceFilters: { type: boolean, description: "Temporarily replace saved view filters; never edits the definition." }
         filters: { type: array, items: { $ref: "#/components/schemas/CollectionCondition" }, maxItems: 12 }
         sort: { $ref: "#/components/schemas/CollectionSort" }
         page: { type: integer, minimum: 1, maximum: 500 }
@@ -416,6 +464,14 @@ components:
         id: { type: string }
         label: { type: string, maxLength: 40 }
         fields: { type: array, items: { $ref: "#/components/schemas/CollectionField" }, minItems: 1, maxItems: 12 }
+        predicates: { type: array, items: { $ref: "#/components/schemas/CollectionPredicate" }, maxItems: 12 }
+    CollectionPredicate:
+      type: object
+      required: [id, label, condition]
+      properties:
+        id: { type: string }
+        label: { type: string, maxLength: 60 }
+        condition: { $ref: "#/components/schemas/CollectionCondition" }
     CollectionCondition:
       type: object
       required: [field, operator]
@@ -423,6 +479,7 @@ components:
         field: { type: string }
         operator: { type: string, enum: [eq, ne, gt, gte, lt, lte, contains, before, after, on_or_before, on_or_after, overdue, upcoming, today] }
         value: {}
+        valueField: { type: string }
         days: { type: integer, minimum: 0, maximum: 3650 }
     RuntimeRule:
       type: object
@@ -526,14 +583,78 @@ components:
       required: [action]
       properties:
         blockId: { type: string }
-        action: { type: string, enum: [increment, decrement, reset, start, pause, toggle, submit, recordCreate, recordUpdate, recordDelete, undo, dismissNotice, query, tick] }
+        action: { type: string, enum: [increment, decrement, adjust, reset, start, pause, toggle, submit, recordCreate, recordUpdate, recordAdjust, recordDelete, undo, dismissNotice, query, tick] }
         actionId: { type: string }
+        delta: { type: number }
+        adjustments: { type: object, additionalProperties: { type: number }, minProperties: 1, maxProperties: 12 }
+        match: { $ref: "#/components/schemas/JsonObject" }
         query: { $ref: "#/components/schemas/CollectionQuery" }
         collectionId: { type: string }
         recordId: { type: string }
         noticeId: { type: string }
         index: { type: integer }
         values: { $ref: "#/components/schemas/JsonObject" }
+    RuntimeCommandInput:
+      type: object
+      required: [command, activeScreenId]
+      properties:
+        command: { type: string, minLength: 2, maxLength: 2000 }
+        activeScreenId: { type: string, maxLength: 80 }
+        timeZone: { type: string, minLength: 1, maxLength: 100 }
+        messages: { type: array, maxItems: 8, items: { $ref: "#/components/schemas/ChatMessage" } }
+    StandaloneRuntimeCommandInput:
+      type: object
+      required: [command, activeScreenId, spec, records]
+      properties:
+        command: { type: string, minLength: 2, maxLength: 2000 }
+        activeScreenId: { type: string, maxLength: 80 }
+        spec: { $ref: "#/components/schemas/AppSpec" }
+        records: { $ref: "#/components/schemas/JsonObject" }
+    RuntimeCommandStep:
+      type: object
+      required: [kind, label]
+      properties:
+        kind: { type: string, enum: [action, navigate, hub, read, calendarRead, calendarCreate] }
+        label: { type: string, maxLength: 120 }
+        action: { $ref: "#/components/schemas/RuntimeInput" }
+        screenId: { type: string }
+        blockId: { type: string }
+        summary: { type: string, maxLength: 150 }
+        startLocal: { type: string }
+        endLocal: { type: string }
+        timeZone: { type: string, maxLength: 100 }
+        timeMin: { type: string }
+        timeMax: { type: string }
+        query: { type: string, maxLength: 150 }
+    RuntimeCommandPlan:
+      type: object
+      required: [status, message, steps, requiresConfirmation, confirmationReasons, finalScreenId, navigateToHub]
+      properties:
+        status: { type: string, enum: [ready, clarification, unsupported, response] }
+        message: { type: string, maxLength: 1000 }
+        question: { type: string, maxLength: 500 }
+        steps: { type: array, maxItems: 8, items: { $ref: "#/components/schemas/RuntimeCommandStep" } }
+        requiresConfirmation: { type: boolean }
+        confirmationReasons: { type: array, maxItems: 8, items: { type: string, maxLength: 160 } }
+        finalScreenId: { type: string }
+        navigateToHub: { type: boolean }
+        planToken: { type: string, maxLength: 20000 }
+    RuntimeCommandExecutionInput:
+      type: object
+      required: [planToken, confirmed]
+      properties:
+        planToken: { type: string, minLength: 16, maxLength: 20000 }
+        confirmed: { type: boolean }
+        cancelled: { type: boolean }
+    RuntimeCommandExecutionResult:
+      type: object
+      required: [app, message, querySummaries, finalScreenId, navigateToHub]
+      properties:
+        app: { $ref: "#/components/schemas/ManifestApp" }
+        message: { type: string, maxLength: 1000 }
+        querySummaries: { type: array, items: { type: string, maxLength: 1000 } }
+        finalScreenId: { type: string }
+        navigateToHub: { type: boolean }
     AppVersion:
       type: object
       required: [version, note, createdAt]

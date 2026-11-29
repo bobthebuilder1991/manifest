@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { apiUrl } from "./api";
 import { CONSENT_VERSION, DictationRun, MAX_AUDIO_MS, MAX_UPLOAD_BYTES, type AudioSource } from "./dictation-audio";
 import { createEvenAudioCapture } from "./even-audio-capture";
+import { recordingMime } from "./microphone-options";
 
 export function useDictation(value: string, onChange: (value: string) => void) {
   const [phase, setPhase] = useState<"idle" | "requesting" | "recording" | "transcribing">("idle");
@@ -115,7 +116,8 @@ export function useDictation(value: string, onChange: (value: string) => void) {
         const media = await navigator.mediaDevices.getUserMedia({ audio: true });
         if (!run.current.isCurrent(id)) { media.getTracks().forEach(track => track.stop()); return; }
         stream.current = media;
-        const rec = new MediaRecorder(media);
+        const mimeType = recordingMime(mime => MediaRecorder.isTypeSupported(mime));
+        const rec = new MediaRecorder(media, mimeType ? {mimeType} : undefined);
         recorder.current = rec;
         let chunks: Blob[] = [];
         let bytes = 0;

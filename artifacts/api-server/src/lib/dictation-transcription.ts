@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { toFile } from "openai";
 
 export class AudioInputError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public reason = "audio_rejected") { super(message); }
 }
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MAX_PCM_BYTES = 120 * 16000 * 2;
@@ -55,7 +55,9 @@ export function convertDictation(input: Buffer, signal?: AbortSignal): Promise<B
       else chunks.push(chunk);
     });
     child.stderr.resume(); child.stdin.on("error", () => {});
-    child.on("error", () => finish(new AudioInputError(503, "Audio conversion is unavailable. Use typed input.")));
+    child.on("error", (error: NodeJS.ErrnoException) => finish(new AudioInputError(503,
+      "Audio conversion is unavailable. Use typed input while the owner republishes with the audio converter.",
+      ["ENOENT","EACCES","ENOEXEC"].includes(error.code ?? "") ? `converter_${error.code}` : "converter_start_failed")));
     child.on("close", code => {
       if (settled) return;
       if (code !== 0) { finish(new AudioInputError(400, "Could not decode the audio. Try recording again.")); return; }
@@ -69,10 +71,12 @@ export function convertDictation(input: Buffer, signal?: AbortSignal): Promise<B
 type Provider = (wav: Buffer, signal?: AbortSignal) => Promise<{ text: string }>;
 export async function transcribeDictation(
   input: Buffer, fields: Record<string, unknown>, provider: Provider, signal?: AbortSignal,
+  beforeProvider?: () => Promise<void>,
 ) {
   validateDictationFields(fields);
   const wav = await convertDictation(input, signal);
   if (signal?.aborted) throw new AudioInputError(499, "Dictation was cancelled.");
+  await beforeProvider?.();
   let result: { text: string };
   try { result = await provider(wav, signal); }
   catch {

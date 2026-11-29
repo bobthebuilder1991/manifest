@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import multer from "multer";
 import { costlyLimit } from "./manifest";
 import { openaiClient, HttpError } from "../lib/manifest-service";
-import { AudioInputError, MAX_UPLOAD_BYTES, transcribeDictation, transcriptionFile } from "../lib/dictation-transcription";
+import { AudioInputError, MAX_UPLOAD_BYTES, transcribeDictation, transcriptionFile, validateDictationFields } from "../lib/dictation-transcription";
 import { consumeBetaCredits } from "../lib/manifest-beta-policy";
 import { identity } from "../lib/manifest-identity";
 
@@ -15,18 +15,23 @@ router.post("/transcribe",costlyLimit,(req,res,next)=>{
   });
 },async(req,res)=>{
   if(!req.file?.buffer.length) throw new HttpError(400,"An audio recording is required.");
-  await consumeBetaCredits(identity(req),2);
   const controller=new AbortController();
   const disconnected=()=>{if(!res.writableEnded)controller.abort();};
   res.once("close",disconnected);
   try {
+    validateDictationFields(req.body);
     const result=await transcribeDictation(req.file.buffer,req.body,async(wav,signal)=>
       openaiClient().audio.transcriptions.create({
         model:"gpt-4o-mini-transcribe",file:await transcriptionFile(wav),response_format:"json",
-      },{signal,maxRetries:0}),controller.signal);
+      },{signal,maxRetries:0}),controller.signal,()=>consumeBetaCredits(identity(req),2));
     if(!controller.signal.aborted)res.json(result);
   } catch(error) {
-    if(error instanceof AudioInputError) throw new HttpError(error.status,error.message);
+    if(error instanceof AudioInputError) {
+      // Deliberately exclude filenames, audio, transcripts, headers and provider payloads.
+      req.log.warn({reason:error.reason,source:["browser","even-glasses","even-phone"].includes(req.body.source)?req.body.source:"unknown",
+        bytes:req.file.buffer.length,status:error.status},"Dictation failed");
+      throw new HttpError(error.status,error.message);
+    }
     throw error;
   } finally {
     res.off("close",disconnected);

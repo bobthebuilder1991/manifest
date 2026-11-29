@@ -55,7 +55,12 @@ Thumbs.db
 .local/
 /generated-artifacts/
 
-# Local credentials and environment files
+# Private local configuration and data
 .env
 .env.*
 !.env.example
+*.sqlite
+*.sqlite3
+*.db
+*.pem
+*.key

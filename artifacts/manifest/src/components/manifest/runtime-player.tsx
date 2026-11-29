@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus, RotateCcw, Play, Pause, Check, ChevronRight, Glasses, Unplug, Loader2 } from "lucide-react";
 import type { AppSpec, Block, RuntimeInput } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -7,36 +7,73 @@ import { HudPreview } from "./hud-preview";
 import { activeWarnings, blockValue, canUndo, checklistChecked, formatValue, render, timerRunning, visible, type Records } from "@/lib/runtime";
 import { bridgeAvailable, connectWithTimeout, type EvenSession, type Gesture } from "@/lib/bridge";
 import { cn } from "@/lib/utils";
-import { hasPendingTimerEffects } from "@workspace/manifest-runtime";
+import { createHudController, createHudTrace, hasPendingTimerEffects, timerButtonLabel,formatCalendarHud,visualFromText, type HudTraceSink, type HudDrafts, type CaptureDiagnostic } from "@workspace/manifest-runtime";
 import { rs } from "@/lib/runtime";
 import { CollectionQueryControls } from "./collection-query-controls";
+import {RuntimeCommandPanel} from "./runtime-command-panel";
+import type {ManifestApp} from "@workspace/api-client-react";
 
 type Props = {
   spec: AppSpec;
   records: Records;
-  onAction: (input: RuntimeInput) => void;
+  onAction: (input: RuntimeInput, trace?: HudTraceSink) => void | Records | Promise<Records | void>;
   pendingBlock?: string | null;
   modeLabel: string;
   modeTone: "server" | "local" | "session";
   modeDetail: string;
   allowHardware?: boolean;
+  appId?: string;
+  onCommandSaved?: (app:ManifestApp)=>void;
 };
 
-export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel, modeTone, modeDetail, allowHardware = true }: Props) {
+export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel, modeTone, modeDetail, allowHardware = true,appId,onCommandSaved }: Props) {
   const screens = spec.screens ?? [];
-  const [screenId, setScreenId] = useState(screens[0]?.id ?? "");
   const [now, setNow] = useState(Date.now());
-  const [focus,setFocus]=useState(0);
-  const screen = screens.find((s) => s.id === screenId) ?? screens[0];
-  const targets=(screen?.blocks??[]).filter(b=>visible(b,records)).flatMap(b=>
-    b.type==="checklist" ? (b.items??[]).map((label,index)=>({block:b,label,index})) :
-    ["counter","timer","navigation"].includes(b.type) ? [{block:b,label:b.label,index:undefined as number|undefined}] : []);
-  const focusLabel=targets[focus]?.label;
-  useEffect(()=>setFocus(0),[screenId]);
-
-  useEffect(() => {
-    if (!screens.some((s) => s.id === screenId) && screens[0]) setScreenId(screens[0].id);
-  }, [screens, screenId]);
+  const [calendarHud,setCalendarHud]=useState("");
+  const calendarHudRef=useRef(calendarHud);calendarHudRef.current=calendarHud;
+  const [, redraw] = useState(0);
+  const drafts = useRef<HudDrafts>({});
+  const specRef = useRef(spec); specRef.current=spec;
+  const actionRef = useRef(onAction); actionRef.current=onAction;
+  const sessionRef = useRef<EvenSession|null>(null);
+  const recordsRef = useRef(records); recordsRef.current=records;
+  const nowRef=useRef(now); nowRef.current=now;
+  const [hwError, setHwError] = useState<string | null>(null);
+  const [capture, setCapture] = useState<CaptureDiagnostic | null>(null);
+  const trace = useRef(createHudTrace()).current;
+  const [traceText, setTraceText] = useState("[]");
+  useEffect(() => trace.subscribe(() => setTraceText(trace.json())), [trace]);
+  const connectionId = useRef(0);
+  const pendingConnection = useRef<AbortController | null>(null);
+  const controllerRef=useRef<ReturnType<typeof createHudController>|null>(null);
+  if(!controllerRef.current)controllerRef.current=createHudController({
+    spec:()=>rs(specRef.current),records:()=>recordsRef.current,drafts:()=>drafts.current,now:()=>nowRef.current,
+    execute:async input=>{
+      const next=await actionRef.current(input as RuntimeInput, trace.add);
+      if(next)recordsRef.current=next;
+    },
+    changed:()=>redraw(n=>n+1),exit:()=>sessionRef.current?.exit() ?? "preview",
+    clearDraft:id=>{delete drafts.current[id];},
+    trace: trace.add,
+  });
+  const controller=controllerRef.current;
+  const hud=controller.view();
+  useEffect(()=>{setCalendarHud("");},[hud.screenId]);
+  const screen = screens.find((s) => s.id === hud.screenId) ?? screens[0];
+  const setScreenId=(id:string)=>{setCalendarHud("");controller.selectScreen(id);};
+  useEffect(()=>{
+    if(!calendarHud)return;
+    const timer=setTimeout(()=>setCalendarHud(""),60000);
+    return()=>clearTimeout(timer);
+  },[calendarHud]);
+  useEffect(()=>{setCalendarHud("");},[appId,spec,modeTone]);
+  const updateDraft=useCallback((id:string,values?:Record<string,unknown>)=>{
+    if(values)drafts.current={...drafts.current,[id]:values};else delete drafts.current[id];
+    redraw(n=>n+1);
+  },[]);
+  const safeAction=(input:RuntimeInput)=>{
+    void Promise.resolve().then(()=>onAction(input)).catch(e=>setHwError(e instanceof Error?e.message:"Action failed."));
+  };
 
   const hasTimer = screens.some((s) => s.blocks.some((b) => b.type === "timer"));
   const hasDates=spec.collections?.some(collection=>collection.fields.some(field=>["date","datetime"].includes(field.type)));
@@ -46,68 +83,68 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
     return () => clearInterval(t);
   }, [hasTimer,hasDates]);
   useEffect(()=>{
-    if(!pendingBlock&&hasPendingTimerEffects(rs(spec),records,now))onAction({action:"tick",actionId:crypto.randomUUID()});
+    if(!pendingBlock&&hasPendingTimerEffects(rs(spec),records,now))safeAction({action:"tick",actionId:crypto.randomUUID()});
   },[now,records,spec,pendingBlock]);
 
   // hardware session
   const [session, setSession] = useState<EvenSession | null>(null);
   const [hwState, setHwState] = useState<"idle" | "connecting" | "error">("idle");
-  const [hwError, setHwError] = useState<string | null>(null);
-  const recordsRef = useRef(records);
-  recordsRef.current = records;
-  const screenRef = useRef(screen?.id);
-  screenRef.current = screen?.id;
-  const screensRef = useRef(screens);
-  screensRef.current = screens;
-
+  sessionRef.current=session;
   const onGesture = (g: Gesture) => {
-    const list = screensRef.current;
-    const idx = list.findIndex((s) => s.id === screenRef.current);
-    if (g === "up") {
-      if(focus>0)setFocus(focus-1);
-      else if(list.length)setScreenId(list[(idx+list.length-1)%list.length].id);
-    }
-    if (g === "down") {
-      if(focus<targets.length-1)setFocus(focus+1);
-      else if(list.length)setScreenId(list[(idx+1)%list.length].id);
-    }
-    if (g === "double" && list[0]) setScreenId(list[0].id);
-    if (g === "click") {
-      if(pendingBlock)return;
-      const target=targets[focus];
-      if(!target)return;
-      const block=target.block;
-      if(block.type==="navigation"&&block.target)setScreenId(block.target);
-      if(block.type==="counter")onAction({blockId:block.id,action:"increment"});
-      if(block.type==="timer")onAction({blockId:block.id,action:timerRunning(undefined,records[block.id])?"pause":"start"});
-      if(block.type==="checklist")onAction({blockId:block.id,action:"toggle",index:target.index});
-    }
+    const dismiss=!!calendarHudRef.current;calendarHudRef.current="";setCalendarHud("");
+    // Dismissing private Calendar text must not accidentally activate the control underneath.
+    // Double press remains OS-owned navigation/mandatory exit confirmation.
+    if(dismiss&&g!=="double")return;
+    void controller.gesture(g);
   };
-  const gestureRef = useRef(onGesture);
-  gestureRef.current = onGesture;
 
   useEffect(() => {
-    if (session) session.update(screen?.id,focusLabel).catch((e) => setHwError(e instanceof Error?e.message:"Display update failed"));
-  }, [session, screen?.id, records, now,focusLabel]);
-  useEffect(()=>{setSession(null);setHwState("idle");},[spec]);
+    if (session && capture?.phase !== "disconnected" && capture?.phase !== "error")
+      session.update(hud.screenId,calendarHud?"Calendar · dismiss with gesture":hud.focusLabel,calendarHud?formatCalendarHud(calendarHud):hud.text,calendarHud?visualFromText(formatCalendarHud(calendarHud)).svg:hud.visual.svg).catch((e) => {
+        if(sessionRef.current===session)setHwError(e instanceof Error?e.message:"Display update failed");
+      });
+  }, [session,hud.screenId,hud.focusLabel,hud.text,hud.visual.key,calendarHud,capture?.phase]);
+  // A true definition change invalidates the native layout/session. Ordinary
+  // server record responses must not disconnect a working SDK subscription.
+  const definitionKey=JSON.stringify(spec);
+  useEffect(()=>{
+    connectionId.current++;pendingConnection.current?.abort();
+    sessionRef.current?.disconnect();
+    setSession(null);setCapture(null);setHwState("idle");drafts.current={};
+    return()=>{connectionId.current++;pendingConnection.current?.abort();};
+  },[definitionKey]);
   useEffect(() => () => session?.disconnect(), [session]);
 
   async function connect() {
+    const attempt=++connectionId.current;
+    pendingConnection.current?.abort();
+    sessionRef.current?.disconnect();sessionRef.current=null;setSession(null);
+    const cancel=new AbortController();pendingConnection.current=cancel;
     setHwState("connecting");
     setHwError(null);
     try {
-      const s = await connectWithTimeout(spec, () => recordsRef.current, (g) => gestureRef.current(g));
+      const s = await connectWithTimeout(spec, () => recordsRef.current, onGesture,20000,
+        {signal:cancel.signal,trace:trace.add,onMenuItem:itemID=>{controller.menuItem(itemID);},onDiagnostic:d=>{
+          if(connectionId.current!==attempt)return;
+          setCapture(d);
+          if(d.phase==="disconnected"){
+            controller.suspend();
+            setHwError("Native session ended. Reconnect; if the host closed the app, reopen it first.");
+          }
+        }});
+      if(connectionId.current!==attempt){s.disconnect();return;}
+      if(JSON.stringify(specRef.current)!==definitionKey){s.disconnect();throw new Error("Definition changed while connecting. Connect again.");}
       setSession(s);
+      sessionRef.current=s;controller.resume();
       setHwState("idle");
     } catch (e) {
+      if(connectionId.current!==attempt)return;
       setHwState("error");
       setHwError(e instanceof Error ? e.message : "Connection failed.");
     }
   }
 
-  const hudLines=(screen ? render(spec, records, screen.id, now) : "NO SCREENS DEFINED").split("\n");
-  if(focusLabel)hudLines[1]=`> ${focusLabel.slice(0,44)}`;
-  const hudText=hudLines.join("\n");
+  const hudText=calendarHud?formatCalendarHud(calendarHud):hud.text;
   const warnings=activeWarnings(spec as never,records,now);
   const blocks = useMemo(() => (screen?.blocks ?? []).filter((b) => visible(b, records)), [screen, records]);
 
@@ -118,9 +155,16 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
   }[modeTone];
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <div>
-        <HudPreview text={hudText} caption={`Running · ${screen?.title ?? ""}`} />
+    <div className="grid min-w-0 grid-cols-1 gap-6 [overflow-wrap:anywhere]">
+      <div className="min-w-0">
+        <HudPreview text={hudText} visual={calendarHud?visualFromText(hudText):hud.visual} caption={`Running · ${screen?.title ?? ""}`} />
+        {appId&&onCommandSaved&&<RuntimeCommandPanel appId={appId} screenId={hud.screenId}
+          disabled={modeTone!=="server"||!!pendingBlock||hud.busy} onSaved={onCommandSaved} onNavigate={setScreenId} onCalendarHud={setCalendarHud}
+          beforeRecording={source=>{
+            // A dictation startup page must not compete with the runtime capture owner.
+            if(source!=="browser"&&sessionRef.current){sessionRef.current.disconnect();sessionRef.current=null;setSession(null);controller.suspend();
+              setHwError("Recording released the runtime HUD. Reconnect glasses after dictation.");}
+          }}/>}
         {screens.length > 1 && (
           <div className="mt-4 flex flex-wrap gap-1.5">
             {screens.map((s) => (
@@ -137,18 +181,43 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
             <div className="flex flex-wrap items-center gap-3">
               <Glasses className="h-4 w-4 text-muted-foreground" />
               <span className="flex-1 text-muted-foreground">
-                {session ? "Bridge active. Swipe to focus or change screens; press activates the focused control. Forms use the companion. Root double press opens system exit." : "Glasses are never connected automatically."}
+                {session ? "OS Menu opens shortcuts to app screens (system items remain OS-owned); More screens cycles any overflow. Swipe selects controls/screens; click activates >. Distinct clicks queue in order. Rapid presses may become a system double press: home on inner screens, mandatory system exit confirmation at root. Timer Reset needs two separate presses. Reconnect after exit." : "Glasses are never connected automatically."}
               </span>
               {session ? (
-                <Button size="sm" variant="outline" onClick={() => { session.disconnect(); setSession(null); }} data-testid="button-disconnect-glasses"><Unplug className="mr-1.5 h-3.5 w-3.5" />Disconnect</Button>
+                <>
+                  <Button size="sm" variant="outline" disabled={hud.busy || hwState==="connecting"} onClick={connect}>Reconnect</Button>
+                  <Button size="sm" variant="outline" disabled={hud.busy} onClick={() => {
+                    setHwError(null);void session.register().catch(e=>setHwError(e instanceof Error?e.message:"Input registration failed."));
+                  }} data-testid="button-register-input">Re-register input</Button>
+                  <Button size="sm" variant="outline" disabled={hud.busy} onClick={() => { session.disconnect(); setSession(null); }} data-testid="button-disconnect-glasses"><Unplug className="mr-1.5 h-3.5 w-3.5" />Disconnect</Button>
+                </>
               ) : (
-                <Button size="sm" variant="outline" disabled={!bridgeAvailable || hwState === "connecting"} onClick={connect} data-testid="button-connect-glasses">
+                <Button size="sm" variant="outline" disabled={!bridgeAvailable || hwState === "connecting" || hud.busy} onClick={connect} data-testid="button-connect-glasses">
                   {hwState === "connecting" ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />Waiting up to 20s</> : "Connect Even G2"}
                 </Button>
               )}
             </div>
             {!bridgeAvailable && <div className="mt-2 text-[12px] text-muted-foreground">The hardware bridge is not part of this build yet.</div>}
+            {capture && <div className="mt-2 space-y-1 font-mono text-[11px] text-muted-foreground" role="status" data-testid="status-input-capture">
+              <div>Input capture: {capture.phase} · input #{capture.captureId} flag 1 · display #{capture.displayId}</div>
+              <div>Registration: {capture.registrationMethod ?? "pending"} result {String(capture.registrationResult ?? "pending")} · #{capture.registration}</div>
+              <div>Last SDK call: {capture.operation ?? "none"} result {String(capture.result ?? "pending")}</div>
+              <div>Display: {capture.renderMode==="graphics"?"Designed image tiles":"Readable native text"}{capture.graphicsResult===false?" · graphics unavailable; text fallback active":capture.graphicsResult===true?" · SDK accepted images (physical display unverified)":""}</div>
+              <div>Received events: {capture.events} · {capture.lastEvent}</div>
+              <div>Host acceptance is not proof of active native capture. A received event verifies delivery. If events stay at 0, re-register input and inspect simulator logs.</div>
+            </div>}
+            <details className="mt-3" data-testid="hud-safe-trace">
+              <summary className="cursor-pointer text-[12px]">Safe input trace · metadata and numeric state only</summary>
+              <p className="mt-2 text-[11px] text-muted-foreground">Clear, press the simulator Click once, then copy this trace before refreshing. No raw records, tokens, audio or form text are included.</p>
+              <div className="my-2 flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={()=>trace.clear()}>Clear trace</Button>
+                <Button size="sm" variant="outline" onClick={()=>session?.diagnose()} disabled={!session}>Check listener</Button>
+              </div>
+              <textarea readOnly value={traceText} rows={12} aria-label="Safe input trace"
+                className="w-full rounded border bg-background p-2 font-mono text-[10px]" data-testid="hud-trace-output" />
+            </details>
             {hwError && <div className="mt-2 text-[12px] text-destructive" data-testid="text-hardware-error">Bridge operation failed: {hwError}</div>}
+            {hud.notice && <div className="mt-2 text-[12px] text-muted-foreground" role="status">{hud.notice}</div>}
           </div>
         )}
       </div>
@@ -157,7 +226,7 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
           <div className="font-display text-[15px] font-semibold">{screen?.title ?? "No screen"}</div>
           <div className="flex items-center gap-2">
-            {canUndo(records) && <Button size="sm" variant="outline" disabled={Boolean(pendingBlock)} onClick={()=>onAction({action:"undo"})} data-testid="button-undo">Undo</Button>}
+            {canUndo(records) && <Button size="sm" variant="outline" disabled={Boolean(pendingBlock)} onClick={()=>safeAction({action:"undo"})} data-testid="button-undo">Undo</Button>}
             <span className={cn("rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] uppercase tracking-wider", toneCls)} title={modeDetail} data-testid="status-runtime-mode">{modeLabel}</span>
           </div>
         </div>
@@ -165,13 +234,13 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
         {warnings.length>0 && <div className="space-y-2 px-4 pt-3" aria-live="polite">
           {warnings.map(w=><div key={w.id} className="flex items-center gap-3 rounded-xl border border-amber-600/40 bg-amber-500/10 px-3 py-2 text-[13px]" role="alert" data-testid="runtime-warning">
             <span className="flex-1">{w.message}</span>
-            <button type="button" className="text-xs underline" onClick={()=>onAction({action:"dismissNotice",noticeId:w.id})}>Dismiss</button>
+            <button type="button" className="text-xs underline" onClick={()=>safeAction({action:"dismissNotice",noticeId:w.id})}>Dismiss</button>
           </div>)}
         </div>}
         <div className="divide-y divide-border">
           {blocks.length === 0 && <div className="p-6 text-sm text-muted-foreground">Nothing visible on this screen right now.</div>}
           {blocks.map((b) => (
-            <BlockControl key={b.id} spec={spec} block={b} records={records} now={now} onAction={onAction} pending={pendingBlock === b.id || pendingBlock === b.collectionId} onNavigate={setScreenId} />
+            <BlockControl key={b.id} spec={spec} block={b} records={records} now={now} onAction={safeAction} onDraft={updateDraft} pending={pendingBlock === b.id || pendingBlock === b.collectionId} onNavigate={setScreenId} />
           ))}
         </div>
       </div>
@@ -179,7 +248,7 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
   );
 }
 
-function BlockControl({ spec, block, records, now, onAction, pending, onNavigate }: { spec: AppSpec; block: Block; records: Records; now: number; onAction: (i: RuntimeInput) => void; pending: boolean; onNavigate: (id: string) => void }) {
+function BlockControl({ spec, block, records, now, onAction, pending, onNavigate, onDraft }: { spec: AppSpec; block: Block; records: Records; now: number; onAction: (i: RuntimeInput) => void; pending: boolean; onNavigate: (id: string) => void; onDraft:(id:string,values?:Record<string,unknown>)=>void }) {
   const v = blockValue(block, records, now, spec);
   const raw = records[block.id];
   const label = <div className="mb-2 flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">{block.label}{pending && <Loader2 className="h-3 w-3 animate-spin" />}</div>;
@@ -191,10 +260,11 @@ function BlockControl({ spec, block, records, now, onAction, pending, onNavigate
     case "counter":
     case "timer": {
       const running = block.type === "timer" && timerRunning(v, raw);
+      const hasStarted = raw && typeof raw==="object" && "hasStarted" in raw && typeof raw.hasStarted==="boolean" ? raw.hasStarted : undefined;
       return (
         <div className="px-4 py-3.5">
           {label}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <span className="mr-auto font-mono text-3xl tabular-nums" data-testid={`text-value-${block.id}`}>{formatValue(block, v)}</span>
             {block.type === "counter" ? (
               <>
@@ -204,9 +274,11 @@ function BlockControl({ spec, block, records, now, onAction, pending, onNavigate
             ) : running ? (
               <Button size="sm" variant="outline" disabled={pending} onClick={() => act("pause")} data-testid={`button-pause-${block.id}`}><Pause className="mr-1 h-4 w-4" />Pause</Button>
             ) : (
-              <Button size="sm" disabled={pending} onClick={() => act("start")} data-testid={`button-start-${block.id}`}><Play className="mr-1 h-4 w-4" />Start</Button>
+              <Button size="sm" disabled={pending || Number(v)<=0} onClick={() => act("start")} data-testid={`button-start-${block.id}`}><Play className="mr-1 h-4 w-4" />{timerButtonLabel(Number(v),Number(block.duration),false,hasStarted)}</Button>
             )}
-            <Button size="icon" variant="ghost" disabled={pending} onClick={() => act("reset")} title="Reset" data-testid={`button-reset-${block.id}`}><RotateCcw className="h-4 w-4" /></Button>
+            <Button size={block.type==="timer"?"sm":"icon"} variant="ghost" disabled={pending}
+              onClick={() => {if(block.type!=="timer" || window.confirm("Reset this timer to its configured duration and stop it? Other records are unchanged. Undo is available."))void act("reset");}}
+              title="Reset" data-testid={`button-reset-${block.id}`}><RotateCcw className="h-4 w-4" />{block.type==="timer"?"Reset":null}</Button>
           </div>
         </div>
       );
@@ -231,7 +303,7 @@ function BlockControl({ spec, block, records, now, onAction, pending, onNavigate
         </div>
       );
     case "form":
-      return <FormBlock block={block} value={v} pending={pending} label={label} onSubmit={(values) => act("submit", { values })} />;
+      return <FormBlock block={block} value={v} pending={pending} label={label} onDraft={values=>onDraft(block.id,values)} onSubmit={(values) => act("submit", { values })} />;
     case "calculation":
       return (
         <div className="px-4 py-3.5">
@@ -268,6 +340,7 @@ function BlockControl({ spec, block, records, now, onAction, pending, onNavigate
       const currentRows=(records.__manifestCollections as Record<string,Array<Record<string,unknown>>>|undefined)?.[collection.id]??[];
       return <div className="px-4 py-3.5">{label}
         <CollectionRecordForm key={`${collection.id}:${currentRows.length}`} collection={collection} spec={spec} records={records} pending={pending} submitLabel="Add record"
+          onDraft={values=>onDraft(block.id,values)}
           onSave={(values)=>onAction({action:"recordCreate",collectionId:collection.id,values:values as RuntimeInput["values"],actionId:crypto.randomUUID()})}/>
       </div>;
     }
@@ -306,15 +379,17 @@ function CollectionRow({row,fields,collection,spec,records,onAction,pending}:{ro
   </li>;
 }
 
-function CollectionRecordForm({collection,spec,records,initial,pending,submitLabel,onSave,onCancel}:{collection:NonNullable<AppSpec["collections"]>[number];spec:AppSpec;records:Records;initial?:Record<string,unknown>;pending:boolean;submitLabel:string;onSave:(values:Record<string,unknown>)=>void;onCancel?:()=>void}){
+function CollectionRecordForm({collection,spec,records,initial,pending,submitLabel,onSave,onCancel,onDraft}:{collection:NonNullable<AppSpec["collections"]>[number];spec:AppSpec;records:Records;initial?:Record<string,unknown>;pending:boolean;submitLabel:string;onSave:(values:Record<string,unknown>)=>void;onCancel?:()=>void;onDraft?:(values?:Record<string,unknown>)=>void}){
   const [values,setValues]=useState<Record<string,unknown>>(()=>Object.fromEntries(collection.fields.map(f=>[f.key,initial?.[f.key]??(f.type==="boolean"?false:f.type==="enum"?f.options?.[0]?.value??"":f.multiple?[]:"")])));
+  const draftRef=useRef(onDraft);draftRef.current=onDraft;
+  useEffect(()=>()=>draftRef.current?.(),[]);
   return <form className="mt-3 grid gap-3 rounded-lg bg-muted/40 p-3 sm:grid-cols-2" onSubmit={e=>{
     e.preventDefault();
     const normalized=Object.fromEntries(collection.fields.map(f=>[f.key,f.type==="number"?(values[f.key]===""?0:Number(values[f.key])):values[f.key]]));
     onSave(normalized);
   }}>
     {collection.fields.map(field=>{
-      const set=(value:unknown)=>setValues(prev=>({...prev,[field.key]:value}));
+      const set=(value:unknown)=>{const next={...values,[field.key]:value};setValues(next);onDraft?.(next);};
       if(field.type==="enum")return <label key={field.key} className="text-xs text-muted-foreground">{field.label}
         <select value={String(values[field.key]??"")} onChange={event=>set(event.target.value)} className="mt-1 min-h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground">
           {field.options?.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
@@ -352,12 +427,14 @@ function formatCollectionValue(field:NonNullable<AppSpec["collections"]>[number]
   return value==null||value===""?"—":String(value);
 }
 
-function FormBlock({ block, value, pending, label, onSubmit }: { block: Block; value: unknown; pending: boolean; label: React.ReactNode; onSubmit: (v: Record<string, unknown>) => void }) {
+function FormBlock({ block, value, pending, label, onSubmit, onDraft }: { block: Block; value: unknown; pending: boolean; label: React.ReactNode; onSubmit: (v: Record<string, unknown>) => void; onDraft?:(values?:Record<string,unknown>)=>void }) {
   const saved = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
   const [vals, setVals] = useState<Record<string, string>>(() =>
     Object.fromEntries((block.fields ?? []).map((f) => [f.key, saved[f.key] != null ? String(saved[f.key]) : ""])),
   );
   const [err, setErr] = useState<string | null>(null);
+  const draftRef=useRef(onDraft);draftRef.current=onDraft;
+  useEffect(()=>()=>draftRef.current?.(),[]);
   return (
     <form
       className="px-4 py-3.5"
@@ -384,7 +461,7 @@ function FormBlock({ block, value, pending, label, onSubmit }: { block: Block; v
             {f.label}
             <Input
               type={f.type === "number" ? "number" : "text"} inputMode={f.type === "number" ? "decimal" : undefined} step="any"
-              value={vals[f.key] ?? ""} onChange={(e) => setVals((p) => ({ ...p, [f.key]: e.target.value }))}
+              value={vals[f.key] ?? ""} onChange={(e) => {const next={...vals,[f.key]:e.target.value};setVals(next);onDraft?.(next);}}
               className="mt-1 text-foreground" data-testid={`input-${block.id}-${f.key}`}
             />
           </label>

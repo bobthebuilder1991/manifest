@@ -11,6 +11,8 @@ import type { CollectionSort } from './collectionSort.ts';
 export interface CollectionQuery {
   /** @maxLength 300 */
   text?: string;
+  /** Temporarily replace saved view filters; never edits the definition. */
+  replaceFilters?: boolean;
   /** @maxItems 12 */
   filters?: CollectionCondition[];
   sort?: CollectionSort;

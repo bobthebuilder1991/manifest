@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import { convertDictation, pcmWav, transcribeDictation, transcriptionFile, validateDictationFields } from "./dictation-transcription";
 import { openaiClient } from "./manifest-service";
 
@@ -55,6 +56,38 @@ test("cancellation aborts conversion before contacting provider", async () => {
     called = true; return { text: "must not arrive" };
   }, controller.signal), /cancelled/);
   assert.equal(called, false);
+});
+for(const format of [
+  {name:"Android/Desktop Chrome WebM Opus",args:["-c:a","libopus","-f","webm"]},
+  {name:"Firefox Ogg Opus",args:["-c:a","libopus","-f","ogg"]},
+  {name:"Safari fragmented MP4 AAC",args:["-c:a","aac","-movflags","frag_keyframe+empty_moov","-f","mp4"]},
+]){
+  test(`${format.name}: real encoded bytes decode through production converter; provider is a fixture`,async()=>{
+    const encoded=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-f","lavfi","-i","sine=frequency=440:duration=1",
+      "-ar","48000",...format.args,"pipe:1"],{maxBuffer:1024*1024});
+    assert.equal(encoded.status,0);
+    let calls=0;
+    const result=await transcribeDictation(encoded.stdout,{...fields,source:"browser"},async wav=>{
+      calls++;assert.equal(wav.readUInt32LE(24),16000);assert.equal(wav.readUInt16LE(22),1);
+      assert.equal(wav.readUInt16LE(34),16);assert.ok(wav.length>30000&&wav.length<36000);
+      return {text:"Codec fixture, not speech recognition"};
+    });
+    assert.equal(calls,1);assert.match(result.text,/Codec fixture/);
+  });
+}
+test("missing executable reports safe ENOENT diagnostic without input and restores environment",async()=>{
+  const path=process.env.PATH;process.env.PATH="/nonexistent-manifest-test";
+  try{
+    await assert.rejects(convertDictation(fixture()),(error:any)=>error.status===503&&error.reason==="converter_ENOENT");
+  }finally{process.env.PATH=path;}
+});
+test("usage reservation follows successful conversion; rejected quota never calls provider",async()=>{
+  let reserved=0,called=0;
+  const provider=async()=>{called++;return {text:"fixture"};};
+  await assert.rejects(transcribeDictation(Buffer.from("invalid"),fields,provider,undefined,async()=>{reserved++;}));
+  assert.equal(reserved,0);
+  await assert.rejects(transcribeDictation(fixture(),fields,provider,undefined,async()=>{reserved++;throw new Error("quota denied");}),/quota denied/);
+  assert.equal(reserved,1);assert.equal(called,0);
 });
 test("LIVE provider: public JFK speech fixture is genuinely transcribed (not mocked)", {
   skip: process.env.RUN_LIVE_AUDIO_TEST !== "1" ? "Set RUN_LIVE_AUDIO_TEST=1 and AUDIO_FIXTURE_PATH to a public speech file" : false,

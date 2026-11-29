@@ -56,6 +56,271 @@ export const TranscribeDictationResponse = zod.object({
 })
 
 
+export const planStandaloneRuntimeCommandBodyCommandMin = 2;
+export const planStandaloneRuntimeCommandBodyCommandMax = 2000;
+
+export const planStandaloneRuntimeCommandBodyActiveScreenIdMax = 80;
+
+export const planStandaloneRuntimeCommandBodySpecNameMax = 40;
+
+export const planStandaloneRuntimeCommandBodySpecDescriptionMax = 240;
+
+export const planStandaloneRuntimeCommandBodySpecScreensItemTitleMax = 32;
+
+export const planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemLabelMax = 40;
+
+export const planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemTextMax = 180;
+
+export const planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemDisplayFieldsMax = 4;
+
+export const planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemFilterDaysMin = 0;
+export const planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemFilterDaysMax = 3650;
+
+export const planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemFiltersItemDaysMin = 0;
+export const planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemFiltersItemDaysMax = 3650;
+
+export const planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemFiltersMax = 12;
+
+export const planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemPageSizeMax = 50;
+
+export const planStandaloneRuntimeCommandBodySpecCollectionsItemLabelMax = 40;
+
+export const planStandaloneRuntimeCommandBodySpecCollectionsItemFieldsItemLabelMax = 40;
+
+export const planStandaloneRuntimeCommandBodySpecCollectionsItemFieldsMax = 12;
+
+export const planStandaloneRuntimeCommandBodySpecCollectionsItemPredicatesItemLabelMax = 60;
+
+export const planStandaloneRuntimeCommandBodySpecCollectionsItemPredicatesItemConditionDaysMin = 0;
+export const planStandaloneRuntimeCommandBodySpecCollectionsItemPredicatesItemConditionDaysMax = 3650;
+
+export const planStandaloneRuntimeCommandBodySpecCollectionsItemPredicatesMax = 12;
+
+export const planStandaloneRuntimeCommandBodySpecCollectionsMax = 12;
+
+export const planStandaloneRuntimeCommandBodySpecRulesItemWhenDaysMin = 0;
+export const planStandaloneRuntimeCommandBodySpecRulesItemWhenDaysMax = 3650;
+
+export const planStandaloneRuntimeCommandBodySpecRulesItemMessageMax = 120;
+
+export const planStandaloneRuntimeCommandBodySpecRulesMax = 32;
+
+export const planStandaloneRuntimeCommandBodySpecMigrationsMax = 12;
+
+
+
+export const PlanStandaloneRuntimeCommandBody = zod.object({
+  "command": zod.string().min(planStandaloneRuntimeCommandBodyCommandMin).max(planStandaloneRuntimeCommandBodyCommandMax),
+  "activeScreenId": zod.string().max(planStandaloneRuntimeCommandBodyActiveScreenIdMax),
+  "spec": zod.object({
+  "schemaVersion": zod.union([zod.literal(1),zod.literal(2)]),
+  "name": zod.string().max(planStandaloneRuntimeCommandBodySpecNameMax),
+  "description": zod.string().max(planStandaloneRuntimeCommandBodySpecDescriptionMax),
+  "category": zod.enum(['Productivity', 'Lifestyle', 'Work', 'Wellness', 'Utilities']),
+  "screens": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string().max(planStandaloneRuntimeCommandBodySpecScreensItemTitleMax),
+  "blocks": zod.array(zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['text', 'counter', 'timer', 'checklist', 'form', 'calculation', 'navigation', 'collectionList', 'recordForm', 'aggregate']),
+  "label": zod.string().max(planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemLabelMax),
+  "text": zod.string().max(planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemTextMax).optional(),
+  "initial": zod.number().optional(),
+  "step": zod.number().optional(),
+  "duration": zod.number().optional(),
+  "items": zod.array(zod.string()).optional(),
+  "fields": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'number'])
+})).optional(),
+  "operation": zod.enum(['sum', 'difference', 'product', 'quotient', 'average', 'rate_per_minute']).optional(),
+  "operands": zod.array(zod.string()).optional(),
+  "durationSource": zod.string().optional(),
+  "target": zod.string().optional(),
+  "visibleWhen": zod.object({
+  "key": zod.string(),
+  "operator": zod.enum(['eq', 'gt', 'lt']),
+  "value": zod.unknown()
+}).optional(),
+  "collectionId": zod.string().optional(),
+  "displayFields": zod.array(zod.string()).max(planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemDisplayFieldsMax).optional(),
+  "predicateId": zod.string().optional(),
+  "groupBy": zod.string().optional(),
+  "aggregate": zod.enum(['count', 'sum', 'average', 'min', 'max', 'percent']).optional(),
+  "aggregateField": zod.string().optional(),
+  "filter": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemFilterDaysMin).max(planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemFilterDaysMax).optional()
+}).optional(),
+  "filters": zod.array(zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemFiltersItemDaysMin).max(planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemFiltersItemDaysMax).optional()
+})).max(planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemFiltersMax).optional(),
+  "searchable": zod.boolean().optional(),
+  "searchFields": zod.array(zod.string()).optional(),
+  "filterFields": zod.array(zod.string()).optional(),
+  "sort": zod.object({
+  "field": zod.string(),
+  "direction": zod.enum(['asc', 'desc'])
+}).optional(),
+  "pageSize": zod.int().min(1).max(planStandaloneRuntimeCommandBodySpecScreensItemBlocksItemPageSizeMax).optional()
+}))
+})),
+  "permissions": zod.array(zod.enum(['calendar.read', 'calendar.write'])),
+  "timeZone": zod.string().optional(),
+  "collections": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(planStandaloneRuntimeCommandBodySpecCollectionsItemLabelMax),
+  "fields": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string().max(planStandaloneRuntimeCommandBodySpecCollectionsItemFieldsItemLabelMax),
+  "type": zod.enum(['text', 'number', 'boolean', 'date', 'datetime', 'enum', 'relation']),
+  "targetCollection": zod.string().optional(),
+  "multiple": zod.boolean().optional(),
+  "options": zod.array(zod.object({
+  "value": zod.string(),
+  "label": zod.string()
+})).optional()
+})).min(1).max(planStandaloneRuntimeCommandBodySpecCollectionsItemFieldsMax),
+  "predicates": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(planStandaloneRuntimeCommandBodySpecCollectionsItemPredicatesItemLabelMax),
+  "condition": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(planStandaloneRuntimeCommandBodySpecCollectionsItemPredicatesItemConditionDaysMin).max(planStandaloneRuntimeCommandBodySpecCollectionsItemPredicatesItemConditionDaysMax).optional()
+})
+})).max(planStandaloneRuntimeCommandBodySpecCollectionsItemPredicatesMax).optional()
+})).max(planStandaloneRuntimeCommandBodySpecCollectionsMax).optional(),
+  "rules": zod.array(zod.object({
+  "id": zod.string(),
+  "event": zod.enum(['record.created', 'record.updated', 'record.deleted', 'timer.completed']),
+  "collectionId": zod.string().optional(),
+  "blockId": zod.string().optional(),
+  "when": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(planStandaloneRuntimeCommandBodySpecRulesItemWhenDaysMin).max(planStandaloneRuntimeCommandBodySpecRulesItemWhenDaysMax).optional()
+}).optional(),
+  "effect": zod.enum(['warning', 'createRecord']),
+  "message": zod.string().max(planStandaloneRuntimeCommandBodySpecRulesItemMessageMax).optional(),
+  "targetCollection": zod.string().optional(),
+  "oncePerRecord": zod.boolean().optional(),
+  "values": zod.record(zod.string(), zod.object({
+  "source": zod.enum(['literal', 'event', 'block', 'today', 'now']),
+  "value": zod.unknown().optional(),
+  "field": zod.string().optional(),
+  "blockId": zod.string().optional()
+})).optional()
+})).max(planStandaloneRuntimeCommandBodySpecRulesMax).optional(),
+  "migrations": zod.array(zod.object({
+  "fromCollection": zod.string(),
+  "toCollection": zod.string(),
+  "fields": zod.record(zod.string(), zod.string()).optional()
+})).max(planStandaloneRuntimeCommandBodySpecMigrationsMax).optional()
+}),
+  "records": zod.record(zod.string(), zod.unknown())
+})
+
+export const planStandaloneRuntimeCommandResponseMessageMax = 1000;
+
+export const planStandaloneRuntimeCommandResponseQuestionMax = 500;
+
+export const planStandaloneRuntimeCommandResponseStepsItemLabelMax = 120;
+
+export const planStandaloneRuntimeCommandResponseStepsItemActionQueryTextMax = 300;
+
+export const planStandaloneRuntimeCommandResponseStepsItemActionQueryFiltersItemDaysMin = 0;
+export const planStandaloneRuntimeCommandResponseStepsItemActionQueryFiltersItemDaysMax = 3650;
+
+export const planStandaloneRuntimeCommandResponseStepsItemActionQueryFiltersMax = 12;
+
+export const planStandaloneRuntimeCommandResponseStepsItemActionQueryPageMax = 500;
+
+export const planStandaloneRuntimeCommandResponseStepsItemActionQueryPageSizeMax = 50;
+
+export const planStandaloneRuntimeCommandResponseStepsItemSummaryMax = 150;
+
+export const planStandaloneRuntimeCommandResponseStepsItemTimeZoneMax = 100;
+
+export const planStandaloneRuntimeCommandResponseStepsItemQueryMax = 150;
+
+export const planStandaloneRuntimeCommandResponseStepsMax = 8;
+
+export const planStandaloneRuntimeCommandResponseConfirmationReasonsItemMax = 160;
+
+export const planStandaloneRuntimeCommandResponseConfirmationReasonsMax = 8;
+
+export const planStandaloneRuntimeCommandResponsePlanTokenMax = 20000;
+
+
+
+export const PlanStandaloneRuntimeCommandResponse = zod.object({
+  "status": zod.enum(['ready', 'clarification', 'unsupported', 'response']),
+  "message": zod.string().max(planStandaloneRuntimeCommandResponseMessageMax),
+  "question": zod.string().max(planStandaloneRuntimeCommandResponseQuestionMax).optional(),
+  "steps": zod.array(zod.object({
+  "kind": zod.enum(['action', 'navigate', 'hub', 'read', 'calendarRead', 'calendarCreate']),
+  "label": zod.string().max(planStandaloneRuntimeCommandResponseStepsItemLabelMax),
+  "action": zod.object({
+  "blockId": zod.string().optional(),
+  "action": zod.enum(['increment', 'decrement', 'adjust', 'reset', 'start', 'pause', 'toggle', 'submit', 'recordCreate', 'recordUpdate', 'recordAdjust', 'recordDelete', 'undo', 'dismissNotice', 'query', 'tick']),
+  "actionId": zod.string().optional(),
+  "delta": zod.number().optional(),
+  "adjustments": zod.record(zod.string(), zod.number()).optional(),
+  "match": zod.record(zod.string(), zod.unknown()).optional(),
+  "query": zod.object({
+  "text": zod.string().max(planStandaloneRuntimeCommandResponseStepsItemActionQueryTextMax).optional(),
+  "replaceFilters": zod.boolean().optional().describe('Temporarily replace saved view filters; never edits the definition.'),
+  "filters": zod.array(zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(planStandaloneRuntimeCommandResponseStepsItemActionQueryFiltersItemDaysMin).max(planStandaloneRuntimeCommandResponseStepsItemActionQueryFiltersItemDaysMax).optional()
+})).max(planStandaloneRuntimeCommandResponseStepsItemActionQueryFiltersMax).optional(),
+  "sort": zod.object({
+  "field": zod.string(),
+  "direction": zod.enum(['asc', 'desc'])
+}).optional(),
+  "page": zod.int().min(1).max(planStandaloneRuntimeCommandResponseStepsItemActionQueryPageMax).optional(),
+  "pageSize": zod.int().min(1).max(planStandaloneRuntimeCommandResponseStepsItemActionQueryPageSizeMax).optional()
+}).optional(),
+  "collectionId": zod.string().optional(),
+  "recordId": zod.string().optional(),
+  "noticeId": zod.string().optional(),
+  "index": zod.int().optional(),
+  "values": zod.record(zod.string(), zod.unknown()).optional()
+}).optional(),
+  "screenId": zod.string().optional(),
+  "blockId": zod.string().optional(),
+  "summary": zod.string().max(planStandaloneRuntimeCommandResponseStepsItemSummaryMax).optional(),
+  "startLocal": zod.string().optional(),
+  "endLocal": zod.string().optional(),
+  "timeZone": zod.string().max(planStandaloneRuntimeCommandResponseStepsItemTimeZoneMax).optional(),
+  "timeMin": zod.string().optional(),
+  "timeMax": zod.string().optional(),
+  "query": zod.string().max(planStandaloneRuntimeCommandResponseStepsItemQueryMax).optional()
+})).max(planStandaloneRuntimeCommandResponseStepsMax),
+  "requiresConfirmation": zod.boolean(),
+  "confirmationReasons": zod.array(zod.string().max(planStandaloneRuntimeCommandResponseConfirmationReasonsItemMax)).max(planStandaloneRuntimeCommandResponseConfirmationReasonsMax),
+  "finalScreenId": zod.string(),
+  "navigateToHub": zod.boolean(),
+  "planToken": zod.string().max(planStandaloneRuntimeCommandResponsePlanTokenMax).optional()
+})
+
+
 export const DownloadReleaseParams = zod.object({
   "key": zod.coerce.string(),
   "kind": zod.enum(['source', 'package'])
@@ -126,6 +391,13 @@ export const listAppsResponseSpecCollectionsItemFieldsItemLabelMax = 40;
 
 export const listAppsResponseSpecCollectionsItemFieldsMax = 12;
 
+export const listAppsResponseSpecCollectionsItemPredicatesItemLabelMax = 60;
+
+export const listAppsResponseSpecCollectionsItemPredicatesItemConditionDaysMin = 0;
+export const listAppsResponseSpecCollectionsItemPredicatesItemConditionDaysMax = 3650;
+
+export const listAppsResponseSpecCollectionsItemPredicatesMax = 12;
+
 export const listAppsResponseSpecCollectionsMax = 12;
 
 export const listAppsResponseSpecRulesItemWhenDaysMin = 0;
@@ -180,6 +452,7 @@ export const ListAppsResponseItem = zod.object({
 }).optional(),
   "collectionId": zod.string().optional(),
   "displayFields": zod.array(zod.string()).max(listAppsResponseSpecScreensItemBlocksItemDisplayFieldsMax).optional(),
+  "predicateId": zod.string().optional(),
   "groupBy": zod.string().optional(),
   "aggregate": zod.enum(['count', 'sum', 'average', 'min', 'max', 'percent']).optional(),
   "aggregateField": zod.string().optional(),
@@ -187,12 +460,14 @@ export const ListAppsResponseItem = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(listAppsResponseSpecScreensItemBlocksItemFilterDaysMin).max(listAppsResponseSpecScreensItemBlocksItemFilterDaysMax).optional()
 }).optional(),
   "filters": zod.array(zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(listAppsResponseSpecScreensItemBlocksItemFiltersItemDaysMin).max(listAppsResponseSpecScreensItemBlocksItemFiltersItemDaysMax).optional()
 })).max(listAppsResponseSpecScreensItemBlocksItemFiltersMax).optional(),
   "searchable": zod.boolean().optional(),
@@ -220,7 +495,18 @@ export const ListAppsResponseItem = zod.object({
   "value": zod.string(),
   "label": zod.string()
 })).optional()
-})).min(1).max(listAppsResponseSpecCollectionsItemFieldsMax)
+})).min(1).max(listAppsResponseSpecCollectionsItemFieldsMax),
+  "predicates": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(listAppsResponseSpecCollectionsItemPredicatesItemLabelMax),
+  "condition": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(listAppsResponseSpecCollectionsItemPredicatesItemConditionDaysMin).max(listAppsResponseSpecCollectionsItemPredicatesItemConditionDaysMax).optional()
+})
+})).max(listAppsResponseSpecCollectionsItemPredicatesMax).optional()
 })).max(listAppsResponseSpecCollectionsMax).optional(),
   "rules": zod.array(zod.object({
   "id": zod.string(),
@@ -231,6 +517,7 @@ export const ListAppsResponseItem = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(listAppsResponseSpecRulesItemWhenDaysMin).max(listAppsResponseSpecRulesItemWhenDaysMax).optional()
 }).optional(),
   "effect": zod.enum(['warning', 'createRecord']),
@@ -302,6 +589,13 @@ export const composeAppResponseAppSpecCollectionsItemFieldsItemLabelMax = 40;
 
 export const composeAppResponseAppSpecCollectionsItemFieldsMax = 12;
 
+export const composeAppResponseAppSpecCollectionsItemPredicatesItemLabelMax = 60;
+
+export const composeAppResponseAppSpecCollectionsItemPredicatesItemConditionDaysMin = 0;
+export const composeAppResponseAppSpecCollectionsItemPredicatesItemConditionDaysMax = 3650;
+
+export const composeAppResponseAppSpecCollectionsItemPredicatesMax = 12;
+
 export const composeAppResponseAppSpecCollectionsMax = 12;
 
 export const composeAppResponseAppSpecRulesItemWhenDaysMin = 0;
@@ -360,6 +654,7 @@ export const ComposeAppResponse = zod.object({
 }).optional(),
   "collectionId": zod.string().optional(),
   "displayFields": zod.array(zod.string()).max(composeAppResponseAppSpecScreensItemBlocksItemDisplayFieldsMax).optional(),
+  "predicateId": zod.string().optional(),
   "groupBy": zod.string().optional(),
   "aggregate": zod.enum(['count', 'sum', 'average', 'min', 'max', 'percent']).optional(),
   "aggregateField": zod.string().optional(),
@@ -367,12 +662,14 @@ export const ComposeAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(composeAppResponseAppSpecScreensItemBlocksItemFilterDaysMin).max(composeAppResponseAppSpecScreensItemBlocksItemFilterDaysMax).optional()
 }).optional(),
   "filters": zod.array(zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(composeAppResponseAppSpecScreensItemBlocksItemFiltersItemDaysMin).max(composeAppResponseAppSpecScreensItemBlocksItemFiltersItemDaysMax).optional()
 })).max(composeAppResponseAppSpecScreensItemBlocksItemFiltersMax).optional(),
   "searchable": zod.boolean().optional(),
@@ -400,7 +697,18 @@ export const ComposeAppResponse = zod.object({
   "value": zod.string(),
   "label": zod.string()
 })).optional()
-})).min(1).max(composeAppResponseAppSpecCollectionsItemFieldsMax)
+})).min(1).max(composeAppResponseAppSpecCollectionsItemFieldsMax),
+  "predicates": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(composeAppResponseAppSpecCollectionsItemPredicatesItemLabelMax),
+  "condition": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(composeAppResponseAppSpecCollectionsItemPredicatesItemConditionDaysMin).max(composeAppResponseAppSpecCollectionsItemPredicatesItemConditionDaysMax).optional()
+})
+})).max(composeAppResponseAppSpecCollectionsItemPredicatesMax).optional()
 })).max(composeAppResponseAppSpecCollectionsMax).optional(),
   "rules": zod.array(zod.object({
   "id": zod.string(),
@@ -411,6 +719,7 @@ export const ComposeAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(composeAppResponseAppSpecRulesItemWhenDaysMin).max(composeAppResponseAppSpecRulesItemWhenDaysMax).optional()
 }).optional(),
   "effect": zod.enum(['warning', 'createRecord']),
@@ -472,6 +781,13 @@ export const getAppResponseSpecCollectionsItemFieldsItemLabelMax = 40;
 
 export const getAppResponseSpecCollectionsItemFieldsMax = 12;
 
+export const getAppResponseSpecCollectionsItemPredicatesItemLabelMax = 60;
+
+export const getAppResponseSpecCollectionsItemPredicatesItemConditionDaysMin = 0;
+export const getAppResponseSpecCollectionsItemPredicatesItemConditionDaysMax = 3650;
+
+export const getAppResponseSpecCollectionsItemPredicatesMax = 12;
+
 export const getAppResponseSpecCollectionsMax = 12;
 
 export const getAppResponseSpecRulesItemWhenDaysMin = 0;
@@ -526,6 +842,7 @@ export const GetAppResponse = zod.object({
 }).optional(),
   "collectionId": zod.string().optional(),
   "displayFields": zod.array(zod.string()).max(getAppResponseSpecScreensItemBlocksItemDisplayFieldsMax).optional(),
+  "predicateId": zod.string().optional(),
   "groupBy": zod.string().optional(),
   "aggregate": zod.enum(['count', 'sum', 'average', 'min', 'max', 'percent']).optional(),
   "aggregateField": zod.string().optional(),
@@ -533,12 +850,14 @@ export const GetAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(getAppResponseSpecScreensItemBlocksItemFilterDaysMin).max(getAppResponseSpecScreensItemBlocksItemFilterDaysMax).optional()
 }).optional(),
   "filters": zod.array(zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(getAppResponseSpecScreensItemBlocksItemFiltersItemDaysMin).max(getAppResponseSpecScreensItemBlocksItemFiltersItemDaysMax).optional()
 })).max(getAppResponseSpecScreensItemBlocksItemFiltersMax).optional(),
   "searchable": zod.boolean().optional(),
@@ -566,7 +885,18 @@ export const GetAppResponse = zod.object({
   "value": zod.string(),
   "label": zod.string()
 })).optional()
-})).min(1).max(getAppResponseSpecCollectionsItemFieldsMax)
+})).min(1).max(getAppResponseSpecCollectionsItemFieldsMax),
+  "predicates": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(getAppResponseSpecCollectionsItemPredicatesItemLabelMax),
+  "condition": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(getAppResponseSpecCollectionsItemPredicatesItemConditionDaysMin).max(getAppResponseSpecCollectionsItemPredicatesItemConditionDaysMax).optional()
+})
+})).max(getAppResponseSpecCollectionsItemPredicatesMax).optional()
 })).max(getAppResponseSpecCollectionsMax).optional(),
   "rules": zod.array(zod.object({
   "id": zod.string(),
@@ -577,6 +907,7 @@ export const GetAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(getAppResponseSpecRulesItemWhenDaysMin).max(getAppResponseSpecRulesItemWhenDaysMax).optional()
 }).optional(),
   "effect": zod.enum(['warning', 'createRecord']),
@@ -642,6 +973,13 @@ export const updateAppResponseSpecCollectionsItemFieldsItemLabelMax = 40;
 
 export const updateAppResponseSpecCollectionsItemFieldsMax = 12;
 
+export const updateAppResponseSpecCollectionsItemPredicatesItemLabelMax = 60;
+
+export const updateAppResponseSpecCollectionsItemPredicatesItemConditionDaysMin = 0;
+export const updateAppResponseSpecCollectionsItemPredicatesItemConditionDaysMax = 3650;
+
+export const updateAppResponseSpecCollectionsItemPredicatesMax = 12;
+
 export const updateAppResponseSpecCollectionsMax = 12;
 
 export const updateAppResponseSpecRulesItemWhenDaysMin = 0;
@@ -696,6 +1034,7 @@ export const UpdateAppResponse = zod.object({
 }).optional(),
   "collectionId": zod.string().optional(),
   "displayFields": zod.array(zod.string()).max(updateAppResponseSpecScreensItemBlocksItemDisplayFieldsMax).optional(),
+  "predicateId": zod.string().optional(),
   "groupBy": zod.string().optional(),
   "aggregate": zod.enum(['count', 'sum', 'average', 'min', 'max', 'percent']).optional(),
   "aggregateField": zod.string().optional(),
@@ -703,12 +1042,14 @@ export const UpdateAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(updateAppResponseSpecScreensItemBlocksItemFilterDaysMin).max(updateAppResponseSpecScreensItemBlocksItemFilterDaysMax).optional()
 }).optional(),
   "filters": zod.array(zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(updateAppResponseSpecScreensItemBlocksItemFiltersItemDaysMin).max(updateAppResponseSpecScreensItemBlocksItemFiltersItemDaysMax).optional()
 })).max(updateAppResponseSpecScreensItemBlocksItemFiltersMax).optional(),
   "searchable": zod.boolean().optional(),
@@ -736,7 +1077,18 @@ export const UpdateAppResponse = zod.object({
   "value": zod.string(),
   "label": zod.string()
 })).optional()
-})).min(1).max(updateAppResponseSpecCollectionsItemFieldsMax)
+})).min(1).max(updateAppResponseSpecCollectionsItemFieldsMax),
+  "predicates": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(updateAppResponseSpecCollectionsItemPredicatesItemLabelMax),
+  "condition": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(updateAppResponseSpecCollectionsItemPredicatesItemConditionDaysMin).max(updateAppResponseSpecCollectionsItemPredicatesItemConditionDaysMax).optional()
+})
+})).max(updateAppResponseSpecCollectionsItemPredicatesMax).optional()
 })).max(updateAppResponseSpecCollectionsMax).optional(),
   "rules": zod.array(zod.object({
   "id": zod.string(),
@@ -747,6 +1099,7 @@ export const UpdateAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(updateAppResponseSpecRulesItemWhenDaysMin).max(updateAppResponseSpecRulesItemWhenDaysMax).optional()
 }).optional(),
   "effect": zod.enum(['warning', 'createRecord']),
@@ -814,6 +1167,13 @@ export const duplicateAppResponseSpecCollectionsItemFieldsItemLabelMax = 40;
 
 export const duplicateAppResponseSpecCollectionsItemFieldsMax = 12;
 
+export const duplicateAppResponseSpecCollectionsItemPredicatesItemLabelMax = 60;
+
+export const duplicateAppResponseSpecCollectionsItemPredicatesItemConditionDaysMin = 0;
+export const duplicateAppResponseSpecCollectionsItemPredicatesItemConditionDaysMax = 3650;
+
+export const duplicateAppResponseSpecCollectionsItemPredicatesMax = 12;
+
 export const duplicateAppResponseSpecCollectionsMax = 12;
 
 export const duplicateAppResponseSpecRulesItemWhenDaysMin = 0;
@@ -868,6 +1228,7 @@ export const DuplicateAppResponse = zod.object({
 }).optional(),
   "collectionId": zod.string().optional(),
   "displayFields": zod.array(zod.string()).max(duplicateAppResponseSpecScreensItemBlocksItemDisplayFieldsMax).optional(),
+  "predicateId": zod.string().optional(),
   "groupBy": zod.string().optional(),
   "aggregate": zod.enum(['count', 'sum', 'average', 'min', 'max', 'percent']).optional(),
   "aggregateField": zod.string().optional(),
@@ -875,12 +1236,14 @@ export const DuplicateAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(duplicateAppResponseSpecScreensItemBlocksItemFilterDaysMin).max(duplicateAppResponseSpecScreensItemBlocksItemFilterDaysMax).optional()
 }).optional(),
   "filters": zod.array(zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(duplicateAppResponseSpecScreensItemBlocksItemFiltersItemDaysMin).max(duplicateAppResponseSpecScreensItemBlocksItemFiltersItemDaysMax).optional()
 })).max(duplicateAppResponseSpecScreensItemBlocksItemFiltersMax).optional(),
   "searchable": zod.boolean().optional(),
@@ -908,7 +1271,18 @@ export const DuplicateAppResponse = zod.object({
   "value": zod.string(),
   "label": zod.string()
 })).optional()
-})).min(1).max(duplicateAppResponseSpecCollectionsItemFieldsMax)
+})).min(1).max(duplicateAppResponseSpecCollectionsItemFieldsMax),
+  "predicates": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(duplicateAppResponseSpecCollectionsItemPredicatesItemLabelMax),
+  "condition": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(duplicateAppResponseSpecCollectionsItemPredicatesItemConditionDaysMin).max(duplicateAppResponseSpecCollectionsItemPredicatesItemConditionDaysMax).optional()
+})
+})).max(duplicateAppResponseSpecCollectionsItemPredicatesMax).optional()
 })).max(duplicateAppResponseSpecCollectionsMax).optional(),
   "rules": zod.array(zod.object({
   "id": zod.string(),
@@ -919,6 +1293,7 @@ export const DuplicateAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(duplicateAppResponseSpecRulesItemWhenDaysMin).max(duplicateAppResponseSpecRulesItemWhenDaysMax).optional()
 }).optional(),
   "effect": zod.enum(['warning', 'createRecord']),
@@ -998,6 +1373,13 @@ export const rollbackAppResponseSpecCollectionsItemFieldsItemLabelMax = 40;
 
 export const rollbackAppResponseSpecCollectionsItemFieldsMax = 12;
 
+export const rollbackAppResponseSpecCollectionsItemPredicatesItemLabelMax = 60;
+
+export const rollbackAppResponseSpecCollectionsItemPredicatesItemConditionDaysMin = 0;
+export const rollbackAppResponseSpecCollectionsItemPredicatesItemConditionDaysMax = 3650;
+
+export const rollbackAppResponseSpecCollectionsItemPredicatesMax = 12;
+
 export const rollbackAppResponseSpecCollectionsMax = 12;
 
 export const rollbackAppResponseSpecRulesItemWhenDaysMin = 0;
@@ -1052,6 +1434,7 @@ export const RollbackAppResponse = zod.object({
 }).optional(),
   "collectionId": zod.string().optional(),
   "displayFields": zod.array(zod.string()).max(rollbackAppResponseSpecScreensItemBlocksItemDisplayFieldsMax).optional(),
+  "predicateId": zod.string().optional(),
   "groupBy": zod.string().optional(),
   "aggregate": zod.enum(['count', 'sum', 'average', 'min', 'max', 'percent']).optional(),
   "aggregateField": zod.string().optional(),
@@ -1059,12 +1442,14 @@ export const RollbackAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(rollbackAppResponseSpecScreensItemBlocksItemFilterDaysMin).max(rollbackAppResponseSpecScreensItemBlocksItemFilterDaysMax).optional()
 }).optional(),
   "filters": zod.array(zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(rollbackAppResponseSpecScreensItemBlocksItemFiltersItemDaysMin).max(rollbackAppResponseSpecScreensItemBlocksItemFiltersItemDaysMax).optional()
 })).max(rollbackAppResponseSpecScreensItemBlocksItemFiltersMax).optional(),
   "searchable": zod.boolean().optional(),
@@ -1092,7 +1477,18 @@ export const RollbackAppResponse = zod.object({
   "value": zod.string(),
   "label": zod.string()
 })).optional()
-})).min(1).max(rollbackAppResponseSpecCollectionsItemFieldsMax)
+})).min(1).max(rollbackAppResponseSpecCollectionsItemFieldsMax),
+  "predicates": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(rollbackAppResponseSpecCollectionsItemPredicatesItemLabelMax),
+  "condition": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(rollbackAppResponseSpecCollectionsItemPredicatesItemConditionDaysMin).max(rollbackAppResponseSpecCollectionsItemPredicatesItemConditionDaysMax).optional()
+})
+})).max(rollbackAppResponseSpecCollectionsItemPredicatesMax).optional()
 })).max(rollbackAppResponseSpecCollectionsMax).optional(),
   "rules": zod.array(zod.object({
   "id": zod.string(),
@@ -1103,6 +1499,7 @@ export const RollbackAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(rollbackAppResponseSpecRulesItemWhenDaysMin).max(rollbackAppResponseSpecRulesItemWhenDaysMax).optional()
 }).optional(),
   "effect": zod.enum(['warning', 'createRecord']),
@@ -1150,14 +1547,19 @@ export const runAppActionBodyQueryPageSizeMax = 50;
 
 export const RunAppActionBody = zod.object({
   "blockId": zod.string().optional(),
-  "action": zod.enum(['increment', 'decrement', 'reset', 'start', 'pause', 'toggle', 'submit', 'recordCreate', 'recordUpdate', 'recordDelete', 'undo', 'dismissNotice', 'query', 'tick']),
+  "action": zod.enum(['increment', 'decrement', 'adjust', 'reset', 'start', 'pause', 'toggle', 'submit', 'recordCreate', 'recordUpdate', 'recordAdjust', 'recordDelete', 'undo', 'dismissNotice', 'query', 'tick']),
   "actionId": zod.string().optional(),
+  "delta": zod.number().optional(),
+  "adjustments": zod.record(zod.string(), zod.number()).optional(),
+  "match": zod.record(zod.string(), zod.unknown()).optional(),
   "query": zod.object({
   "text": zod.string().max(runAppActionBodyQueryTextMax).optional(),
+  "replaceFilters": zod.boolean().optional().describe('Temporarily replace saved view filters; never edits the definition.'),
   "filters": zod.array(zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(runAppActionBodyQueryFiltersItemDaysMin).max(runAppActionBodyQueryFiltersItemDaysMax).optional()
 })).max(runAppActionBodyQueryFiltersMax).optional(),
   "sort": zod.object({
@@ -1201,6 +1603,13 @@ export const runAppActionResponseSpecCollectionsItemLabelMax = 40;
 export const runAppActionResponseSpecCollectionsItemFieldsItemLabelMax = 40;
 
 export const runAppActionResponseSpecCollectionsItemFieldsMax = 12;
+
+export const runAppActionResponseSpecCollectionsItemPredicatesItemLabelMax = 60;
+
+export const runAppActionResponseSpecCollectionsItemPredicatesItemConditionDaysMin = 0;
+export const runAppActionResponseSpecCollectionsItemPredicatesItemConditionDaysMax = 3650;
+
+export const runAppActionResponseSpecCollectionsItemPredicatesMax = 12;
 
 export const runAppActionResponseSpecCollectionsMax = 12;
 
@@ -1256,6 +1665,7 @@ export const RunAppActionResponse = zod.object({
 }).optional(),
   "collectionId": zod.string().optional(),
   "displayFields": zod.array(zod.string()).max(runAppActionResponseSpecScreensItemBlocksItemDisplayFieldsMax).optional(),
+  "predicateId": zod.string().optional(),
   "groupBy": zod.string().optional(),
   "aggregate": zod.enum(['count', 'sum', 'average', 'min', 'max', 'percent']).optional(),
   "aggregateField": zod.string().optional(),
@@ -1263,12 +1673,14 @@ export const RunAppActionResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(runAppActionResponseSpecScreensItemBlocksItemFilterDaysMin).max(runAppActionResponseSpecScreensItemBlocksItemFilterDaysMax).optional()
 }).optional(),
   "filters": zod.array(zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(runAppActionResponseSpecScreensItemBlocksItemFiltersItemDaysMin).max(runAppActionResponseSpecScreensItemBlocksItemFiltersItemDaysMax).optional()
 })).max(runAppActionResponseSpecScreensItemBlocksItemFiltersMax).optional(),
   "searchable": zod.boolean().optional(),
@@ -1296,7 +1708,18 @@ export const RunAppActionResponse = zod.object({
   "value": zod.string(),
   "label": zod.string()
 })).optional()
-})).min(1).max(runAppActionResponseSpecCollectionsItemFieldsMax)
+})).min(1).max(runAppActionResponseSpecCollectionsItemFieldsMax),
+  "predicates": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(runAppActionResponseSpecCollectionsItemPredicatesItemLabelMax),
+  "condition": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(runAppActionResponseSpecCollectionsItemPredicatesItemConditionDaysMin).max(runAppActionResponseSpecCollectionsItemPredicatesItemConditionDaysMax).optional()
+})
+})).max(runAppActionResponseSpecCollectionsItemPredicatesMax).optional()
 })).max(runAppActionResponseSpecCollectionsMax).optional(),
   "rules": zod.array(zod.object({
   "id": zod.string(),
@@ -1307,6 +1730,7 @@ export const RunAppActionResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(runAppActionResponseSpecRulesItemWhenDaysMin).max(runAppActionResponseSpecRulesItemWhenDaysMax).optional()
 }).optional(),
   "effect": zod.enum(['warning', 'createRecord']),
@@ -1332,6 +1756,327 @@ export const RunAppActionResponse = zod.object({
   "role": zod.enum(['user', 'assistant']),
   "content": zod.string()
 }))
+})
+
+
+export const PlanHostedRuntimeCommandParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const planHostedRuntimeCommandBodyCommandMin = 2;
+export const planHostedRuntimeCommandBodyCommandMax = 2000;
+
+export const planHostedRuntimeCommandBodyActiveScreenIdMax = 80;
+
+export const planHostedRuntimeCommandBodyTimeZoneMax = 100;
+
+export const planHostedRuntimeCommandBodyMessagesMax = 8;
+
+
+
+export const PlanHostedRuntimeCommandBody = zod.object({
+  "command": zod.string().min(planHostedRuntimeCommandBodyCommandMin).max(planHostedRuntimeCommandBodyCommandMax),
+  "activeScreenId": zod.string().max(planHostedRuntimeCommandBodyActiveScreenIdMax),
+  "timeZone": zod.string().min(1).max(planHostedRuntimeCommandBodyTimeZoneMax).optional(),
+  "messages": zod.array(zod.object({
+  "role": zod.enum(['user', 'assistant']),
+  "content": zod.string()
+})).max(planHostedRuntimeCommandBodyMessagesMax).optional()
+})
+
+export const planHostedRuntimeCommandResponseMessageMax = 1000;
+
+export const planHostedRuntimeCommandResponseQuestionMax = 500;
+
+export const planHostedRuntimeCommandResponseStepsItemLabelMax = 120;
+
+export const planHostedRuntimeCommandResponseStepsItemActionQueryTextMax = 300;
+
+export const planHostedRuntimeCommandResponseStepsItemActionQueryFiltersItemDaysMin = 0;
+export const planHostedRuntimeCommandResponseStepsItemActionQueryFiltersItemDaysMax = 3650;
+
+export const planHostedRuntimeCommandResponseStepsItemActionQueryFiltersMax = 12;
+
+export const planHostedRuntimeCommandResponseStepsItemActionQueryPageMax = 500;
+
+export const planHostedRuntimeCommandResponseStepsItemActionQueryPageSizeMax = 50;
+
+export const planHostedRuntimeCommandResponseStepsItemSummaryMax = 150;
+
+export const planHostedRuntimeCommandResponseStepsItemTimeZoneMax = 100;
+
+export const planHostedRuntimeCommandResponseStepsItemQueryMax = 150;
+
+export const planHostedRuntimeCommandResponseStepsMax = 8;
+
+export const planHostedRuntimeCommandResponseConfirmationReasonsItemMax = 160;
+
+export const planHostedRuntimeCommandResponseConfirmationReasonsMax = 8;
+
+export const planHostedRuntimeCommandResponsePlanTokenMax = 20000;
+
+
+
+export const PlanHostedRuntimeCommandResponse = zod.object({
+  "status": zod.enum(['ready', 'clarification', 'unsupported', 'response']),
+  "message": zod.string().max(planHostedRuntimeCommandResponseMessageMax),
+  "question": zod.string().max(planHostedRuntimeCommandResponseQuestionMax).optional(),
+  "steps": zod.array(zod.object({
+  "kind": zod.enum(['action', 'navigate', 'hub', 'read', 'calendarRead', 'calendarCreate']),
+  "label": zod.string().max(planHostedRuntimeCommandResponseStepsItemLabelMax),
+  "action": zod.object({
+  "blockId": zod.string().optional(),
+  "action": zod.enum(['increment', 'decrement', 'adjust', 'reset', 'start', 'pause', 'toggle', 'submit', 'recordCreate', 'recordUpdate', 'recordAdjust', 'recordDelete', 'undo', 'dismissNotice', 'query', 'tick']),
+  "actionId": zod.string().optional(),
+  "delta": zod.number().optional(),
+  "adjustments": zod.record(zod.string(), zod.number()).optional(),
+  "match": zod.record(zod.string(), zod.unknown()).optional(),
+  "query": zod.object({
+  "text": zod.string().max(planHostedRuntimeCommandResponseStepsItemActionQueryTextMax).optional(),
+  "replaceFilters": zod.boolean().optional().describe('Temporarily replace saved view filters; never edits the definition.'),
+  "filters": zod.array(zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(planHostedRuntimeCommandResponseStepsItemActionQueryFiltersItemDaysMin).max(planHostedRuntimeCommandResponseStepsItemActionQueryFiltersItemDaysMax).optional()
+})).max(planHostedRuntimeCommandResponseStepsItemActionQueryFiltersMax).optional(),
+  "sort": zod.object({
+  "field": zod.string(),
+  "direction": zod.enum(['asc', 'desc'])
+}).optional(),
+  "page": zod.int().min(1).max(planHostedRuntimeCommandResponseStepsItemActionQueryPageMax).optional(),
+  "pageSize": zod.int().min(1).max(planHostedRuntimeCommandResponseStepsItemActionQueryPageSizeMax).optional()
+}).optional(),
+  "collectionId": zod.string().optional(),
+  "recordId": zod.string().optional(),
+  "noticeId": zod.string().optional(),
+  "index": zod.int().optional(),
+  "values": zod.record(zod.string(), zod.unknown()).optional()
+}).optional(),
+  "screenId": zod.string().optional(),
+  "blockId": zod.string().optional(),
+  "summary": zod.string().max(planHostedRuntimeCommandResponseStepsItemSummaryMax).optional(),
+  "startLocal": zod.string().optional(),
+  "endLocal": zod.string().optional(),
+  "timeZone": zod.string().max(planHostedRuntimeCommandResponseStepsItemTimeZoneMax).optional(),
+  "timeMin": zod.string().optional(),
+  "timeMax": zod.string().optional(),
+  "query": zod.string().max(planHostedRuntimeCommandResponseStepsItemQueryMax).optional()
+})).max(planHostedRuntimeCommandResponseStepsMax),
+  "requiresConfirmation": zod.boolean(),
+  "confirmationReasons": zod.array(zod.string().max(planHostedRuntimeCommandResponseConfirmationReasonsItemMax)).max(planHostedRuntimeCommandResponseConfirmationReasonsMax),
+  "finalScreenId": zod.string(),
+  "navigateToHub": zod.boolean(),
+  "planToken": zod.string().max(planHostedRuntimeCommandResponsePlanTokenMax).optional()
+})
+
+
+export const ExecuteHostedRuntimeCommandParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const executeHostedRuntimeCommandBodyPlanTokenMin = 16;
+export const executeHostedRuntimeCommandBodyPlanTokenMax = 20000;
+
+
+
+export const ExecuteHostedRuntimeCommandBody = zod.object({
+  "planToken": zod.string().min(executeHostedRuntimeCommandBodyPlanTokenMin).max(executeHostedRuntimeCommandBodyPlanTokenMax),
+  "confirmed": zod.boolean(),
+  "cancelled": zod.boolean().optional()
+})
+
+export const executeHostedRuntimeCommandResponseAppSpecNameMax = 40;
+
+export const executeHostedRuntimeCommandResponseAppSpecDescriptionMax = 240;
+
+export const executeHostedRuntimeCommandResponseAppSpecScreensItemTitleMax = 32;
+
+export const executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemLabelMax = 40;
+
+export const executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemTextMax = 180;
+
+export const executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemDisplayFieldsMax = 4;
+
+export const executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemFilterDaysMin = 0;
+export const executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemFilterDaysMax = 3650;
+
+export const executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemFiltersItemDaysMin = 0;
+export const executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemFiltersItemDaysMax = 3650;
+
+export const executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemFiltersMax = 12;
+
+export const executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemPageSizeMax = 50;
+
+export const executeHostedRuntimeCommandResponseAppSpecCollectionsItemLabelMax = 40;
+
+export const executeHostedRuntimeCommandResponseAppSpecCollectionsItemFieldsItemLabelMax = 40;
+
+export const executeHostedRuntimeCommandResponseAppSpecCollectionsItemFieldsMax = 12;
+
+export const executeHostedRuntimeCommandResponseAppSpecCollectionsItemPredicatesItemLabelMax = 60;
+
+export const executeHostedRuntimeCommandResponseAppSpecCollectionsItemPredicatesItemConditionDaysMin = 0;
+export const executeHostedRuntimeCommandResponseAppSpecCollectionsItemPredicatesItemConditionDaysMax = 3650;
+
+export const executeHostedRuntimeCommandResponseAppSpecCollectionsItemPredicatesMax = 12;
+
+export const executeHostedRuntimeCommandResponseAppSpecCollectionsMax = 12;
+
+export const executeHostedRuntimeCommandResponseAppSpecRulesItemWhenDaysMin = 0;
+export const executeHostedRuntimeCommandResponseAppSpecRulesItemWhenDaysMax = 3650;
+
+export const executeHostedRuntimeCommandResponseAppSpecRulesItemMessageMax = 120;
+
+export const executeHostedRuntimeCommandResponseAppSpecRulesMax = 32;
+
+export const executeHostedRuntimeCommandResponseAppSpecMigrationsMax = 12;
+
+export const executeHostedRuntimeCommandResponseMessageMax = 1000;
+
+export const executeHostedRuntimeCommandResponseQuerySummariesItemMax = 1000;
+
+
+
+export const ExecuteHostedRuntimeCommandResponse = zod.object({
+  "app": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "category": zod.string(),
+  "favorite": zod.boolean(),
+  "version": zod.int(),
+  "updatedAt": zod.string(),
+  "spec": zod.object({
+  "schemaVersion": zod.union([zod.literal(1),zod.literal(2)]),
+  "name": zod.string().max(executeHostedRuntimeCommandResponseAppSpecNameMax),
+  "description": zod.string().max(executeHostedRuntimeCommandResponseAppSpecDescriptionMax),
+  "category": zod.enum(['Productivity', 'Lifestyle', 'Work', 'Wellness', 'Utilities']),
+  "screens": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string().max(executeHostedRuntimeCommandResponseAppSpecScreensItemTitleMax),
+  "blocks": zod.array(zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['text', 'counter', 'timer', 'checklist', 'form', 'calculation', 'navigation', 'collectionList', 'recordForm', 'aggregate']),
+  "label": zod.string().max(executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemLabelMax),
+  "text": zod.string().max(executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemTextMax).optional(),
+  "initial": zod.number().optional(),
+  "step": zod.number().optional(),
+  "duration": zod.number().optional(),
+  "items": zod.array(zod.string()).optional(),
+  "fields": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "type": zod.enum(['text', 'number'])
+})).optional(),
+  "operation": zod.enum(['sum', 'difference', 'product', 'quotient', 'average', 'rate_per_minute']).optional(),
+  "operands": zod.array(zod.string()).optional(),
+  "durationSource": zod.string().optional(),
+  "target": zod.string().optional(),
+  "visibleWhen": zod.object({
+  "key": zod.string(),
+  "operator": zod.enum(['eq', 'gt', 'lt']),
+  "value": zod.unknown()
+}).optional(),
+  "collectionId": zod.string().optional(),
+  "displayFields": zod.array(zod.string()).max(executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemDisplayFieldsMax).optional(),
+  "predicateId": zod.string().optional(),
+  "groupBy": zod.string().optional(),
+  "aggregate": zod.enum(['count', 'sum', 'average', 'min', 'max', 'percent']).optional(),
+  "aggregateField": zod.string().optional(),
+  "filter": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemFilterDaysMin).max(executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemFilterDaysMax).optional()
+}).optional(),
+  "filters": zod.array(zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemFiltersItemDaysMin).max(executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemFiltersItemDaysMax).optional()
+})).max(executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemFiltersMax).optional(),
+  "searchable": zod.boolean().optional(),
+  "searchFields": zod.array(zod.string()).optional(),
+  "filterFields": zod.array(zod.string()).optional(),
+  "sort": zod.object({
+  "field": zod.string(),
+  "direction": zod.enum(['asc', 'desc'])
+}).optional(),
+  "pageSize": zod.int().min(1).max(executeHostedRuntimeCommandResponseAppSpecScreensItemBlocksItemPageSizeMax).optional()
+}))
+})),
+  "permissions": zod.array(zod.enum(['calendar.read', 'calendar.write'])),
+  "timeZone": zod.string().optional(),
+  "collections": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(executeHostedRuntimeCommandResponseAppSpecCollectionsItemLabelMax),
+  "fields": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string().max(executeHostedRuntimeCommandResponseAppSpecCollectionsItemFieldsItemLabelMax),
+  "type": zod.enum(['text', 'number', 'boolean', 'date', 'datetime', 'enum', 'relation']),
+  "targetCollection": zod.string().optional(),
+  "multiple": zod.boolean().optional(),
+  "options": zod.array(zod.object({
+  "value": zod.string(),
+  "label": zod.string()
+})).optional()
+})).min(1).max(executeHostedRuntimeCommandResponseAppSpecCollectionsItemFieldsMax),
+  "predicates": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(executeHostedRuntimeCommandResponseAppSpecCollectionsItemPredicatesItemLabelMax),
+  "condition": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(executeHostedRuntimeCommandResponseAppSpecCollectionsItemPredicatesItemConditionDaysMin).max(executeHostedRuntimeCommandResponseAppSpecCollectionsItemPredicatesItemConditionDaysMax).optional()
+})
+})).max(executeHostedRuntimeCommandResponseAppSpecCollectionsItemPredicatesMax).optional()
+})).max(executeHostedRuntimeCommandResponseAppSpecCollectionsMax).optional(),
+  "rules": zod.array(zod.object({
+  "id": zod.string(),
+  "event": zod.enum(['record.created', 'record.updated', 'record.deleted', 'timer.completed']),
+  "collectionId": zod.string().optional(),
+  "blockId": zod.string().optional(),
+  "when": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(executeHostedRuntimeCommandResponseAppSpecRulesItemWhenDaysMin).max(executeHostedRuntimeCommandResponseAppSpecRulesItemWhenDaysMax).optional()
+}).optional(),
+  "effect": zod.enum(['warning', 'createRecord']),
+  "message": zod.string().max(executeHostedRuntimeCommandResponseAppSpecRulesItemMessageMax).optional(),
+  "targetCollection": zod.string().optional(),
+  "oncePerRecord": zod.boolean().optional(),
+  "values": zod.record(zod.string(), zod.object({
+  "source": zod.enum(['literal', 'event', 'block', 'today', 'now']),
+  "value": zod.unknown().optional(),
+  "field": zod.string().optional(),
+  "blockId": zod.string().optional()
+})).optional()
+})).max(executeHostedRuntimeCommandResponseAppSpecRulesMax).optional(),
+  "migrations": zod.array(zod.object({
+  "fromCollection": zod.string(),
+  "toCollection": zod.string(),
+  "fields": zod.record(zod.string(), zod.string()).optional()
+})).max(executeHostedRuntimeCommandResponseAppSpecMigrationsMax).optional()
+}),
+  "records": zod.record(zod.string(), zod.unknown()),
+  "permissions": zod.array(zod.string()),
+  "conversation": zod.array(zod.object({
+  "role": zod.enum(['user', 'assistant']),
+  "content": zod.string()
+}))
+}),
+  "message": zod.string().max(executeHostedRuntimeCommandResponseMessageMax),
+  "querySummaries": zod.array(zod.string().max(executeHostedRuntimeCommandResponseQuerySummariesItemMax)),
+  "finalScreenId": zod.string(),
+  "navigateToHub": zod.boolean()
 })
 
 
@@ -1426,6 +2171,13 @@ export const getSharedAppResponseSpecCollectionsItemFieldsItemLabelMax = 40;
 
 export const getSharedAppResponseSpecCollectionsItemFieldsMax = 12;
 
+export const getSharedAppResponseSpecCollectionsItemPredicatesItemLabelMax = 60;
+
+export const getSharedAppResponseSpecCollectionsItemPredicatesItemConditionDaysMin = 0;
+export const getSharedAppResponseSpecCollectionsItemPredicatesItemConditionDaysMax = 3650;
+
+export const getSharedAppResponseSpecCollectionsItemPredicatesMax = 12;
+
 export const getSharedAppResponseSpecCollectionsMax = 12;
 
 export const getSharedAppResponseSpecRulesItemWhenDaysMin = 0;
@@ -1473,6 +2225,7 @@ export const GetSharedAppResponse = zod.object({
 }).optional(),
   "collectionId": zod.string().optional(),
   "displayFields": zod.array(zod.string()).max(getSharedAppResponseSpecScreensItemBlocksItemDisplayFieldsMax).optional(),
+  "predicateId": zod.string().optional(),
   "groupBy": zod.string().optional(),
   "aggregate": zod.enum(['count', 'sum', 'average', 'min', 'max', 'percent']).optional(),
   "aggregateField": zod.string().optional(),
@@ -1480,12 +2233,14 @@ export const GetSharedAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(getSharedAppResponseSpecScreensItemBlocksItemFilterDaysMin).max(getSharedAppResponseSpecScreensItemBlocksItemFilterDaysMax).optional()
 }).optional(),
   "filters": zod.array(zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(getSharedAppResponseSpecScreensItemBlocksItemFiltersItemDaysMin).max(getSharedAppResponseSpecScreensItemBlocksItemFiltersItemDaysMax).optional()
 })).max(getSharedAppResponseSpecScreensItemBlocksItemFiltersMax).optional(),
   "searchable": zod.boolean().optional(),
@@ -1513,7 +2268,18 @@ export const GetSharedAppResponse = zod.object({
   "value": zod.string(),
   "label": zod.string()
 })).optional()
-})).min(1).max(getSharedAppResponseSpecCollectionsItemFieldsMax)
+})).min(1).max(getSharedAppResponseSpecCollectionsItemFieldsMax),
+  "predicates": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(getSharedAppResponseSpecCollectionsItemPredicatesItemLabelMax),
+  "condition": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(getSharedAppResponseSpecCollectionsItemPredicatesItemConditionDaysMin).max(getSharedAppResponseSpecCollectionsItemPredicatesItemConditionDaysMax).optional()
+})
+})).max(getSharedAppResponseSpecCollectionsItemPredicatesMax).optional()
 })).max(getSharedAppResponseSpecCollectionsMax).optional(),
   "rules": zod.array(zod.object({
   "id": zod.string(),
@@ -1524,6 +2290,7 @@ export const GetSharedAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(getSharedAppResponseSpecRulesItemWhenDaysMin).max(getSharedAppResponseSpecRulesItemWhenDaysMax).optional()
 }).optional(),
   "effect": zod.enum(['warning', 'createRecord']),
@@ -1579,6 +2346,13 @@ export const remixAppResponseSpecCollectionsItemFieldsItemLabelMax = 40;
 
 export const remixAppResponseSpecCollectionsItemFieldsMax = 12;
 
+export const remixAppResponseSpecCollectionsItemPredicatesItemLabelMax = 60;
+
+export const remixAppResponseSpecCollectionsItemPredicatesItemConditionDaysMin = 0;
+export const remixAppResponseSpecCollectionsItemPredicatesItemConditionDaysMax = 3650;
+
+export const remixAppResponseSpecCollectionsItemPredicatesMax = 12;
+
 export const remixAppResponseSpecCollectionsMax = 12;
 
 export const remixAppResponseSpecRulesItemWhenDaysMin = 0;
@@ -1633,6 +2407,7 @@ export const RemixAppResponse = zod.object({
 }).optional(),
   "collectionId": zod.string().optional(),
   "displayFields": zod.array(zod.string()).max(remixAppResponseSpecScreensItemBlocksItemDisplayFieldsMax).optional(),
+  "predicateId": zod.string().optional(),
   "groupBy": zod.string().optional(),
   "aggregate": zod.enum(['count', 'sum', 'average', 'min', 'max', 'percent']).optional(),
   "aggregateField": zod.string().optional(),
@@ -1640,12 +2415,14 @@ export const RemixAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(remixAppResponseSpecScreensItemBlocksItemFilterDaysMin).max(remixAppResponseSpecScreensItemBlocksItemFilterDaysMax).optional()
 }).optional(),
   "filters": zod.array(zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(remixAppResponseSpecScreensItemBlocksItemFiltersItemDaysMin).max(remixAppResponseSpecScreensItemBlocksItemFiltersItemDaysMax).optional()
 })).max(remixAppResponseSpecScreensItemBlocksItemFiltersMax).optional(),
   "searchable": zod.boolean().optional(),
@@ -1673,7 +2450,18 @@ export const RemixAppResponse = zod.object({
   "value": zod.string(),
   "label": zod.string()
 })).optional()
-})).min(1).max(remixAppResponseSpecCollectionsItemFieldsMax)
+})).min(1).max(remixAppResponseSpecCollectionsItemFieldsMax),
+  "predicates": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string().max(remixAppResponseSpecCollectionsItemPredicatesItemLabelMax),
+  "condition": zod.object({
+  "field": zod.string(),
+  "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
+  "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
+  "days": zod.int().min(remixAppResponseSpecCollectionsItemPredicatesItemConditionDaysMin).max(remixAppResponseSpecCollectionsItemPredicatesItemConditionDaysMax).optional()
+})
+})).max(remixAppResponseSpecCollectionsItemPredicatesMax).optional()
 })).max(remixAppResponseSpecCollectionsMax).optional(),
   "rules": zod.array(zod.object({
   "id": zod.string(),
@@ -1684,6 +2472,7 @@ export const RemixAppResponse = zod.object({
   "field": zod.string(),
   "operator": zod.enum(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'before', 'after', 'on_or_before', 'on_or_after', 'overdue', 'upcoming', 'today']),
   "value": zod.unknown().optional(),
+  "valueField": zod.string().optional(),
   "days": zod.int().min(remixAppResponseSpecRulesItemWhenDaysMin).max(remixAppResponseSpecRulesItemWhenDaysMax).optional()
 }).optional(),
   "effect": zod.enum(['warning', 'createRecord']),

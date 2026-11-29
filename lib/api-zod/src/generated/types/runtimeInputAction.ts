@@ -12,6 +12,7 @@ export type RuntimeInputAction = typeof RuntimeInputAction[keyof typeof RuntimeI
 export const RuntimeInputAction = {
   increment: 'increment',
   decrement: 'decrement',
+  adjust: 'adjust',
   reset: 'reset',
   start: 'start',
   pause: 'pause',
@@ -19,6 +20,7 @@ export const RuntimeInputAction = {
   submit: 'submit',
   recordCreate: 'recordCreate',
   recordUpdate: 'recordUpdate',
+  recordAdjust: 'recordAdjust',
   recordDelete: 'recordDelete',
   undo: 'undo',
   dismissNotice: 'dismissNotice',

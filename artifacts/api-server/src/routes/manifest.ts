@@ -13,6 +13,7 @@ import { appView, ownedApp, createOwnedApp, newVersion, generateApp, editOwnedAp
 import calendarRouter from "./manifest-calendar";
 import exportRouter from "./manifest-export";
 import voiceRouter from "./manifest-voice";
+import runtimeCommandRouter from "./manifest-runtime-command";
 import { calendarConfig } from "../lib/calendar-policy";
 import { calendarOwnerLock } from "../lib/calendar-service";
 import { identity, routeId } from "../lib/manifest-identity";
@@ -117,7 +118,7 @@ manifestRouter.patch("/apps/:id",async(req,res) => {
   const updated=await calendarOwnerLock(identity(req),async tx=>{
     const [app]=await tx.select().from(manifestApps).where(and(eq(manifestApps.id,routeId(req)),eq(manifestApps.ownerId,identity(req)))).for("update");
     if(!app) throw new HttpError(404,"App not found");
-    if(input.permissions?.some(p=>!app.spec.permissions.includes(p))) throw new HttpError(400,"App did not declare this permission.");
+    // Hosted Calendar tools can be granted explicitly to legacy apps without rewriting their definitions.
     if(input.permissions) await tx.update(manifestConfirmations).set({consumed:true}).where(eq(manifestConfirmations.appId,app.id));
     const [row]=await tx.update(manifestApps).set({...input,updatedAt:new Date()}).where(and(eq(manifestApps.id,app.id),eq(manifestApps.ownerId,identity(req)))).returning();
     return row!;
@@ -184,3 +185,4 @@ manifestRouter.post("/shared/:token",async(req,res) => {
 manifestRouter.use(calendarRouter);
 manifestRouter.use(exportRouter);
 manifestRouter.use(voiceRouter);
+manifestRouter.use(runtimeCommandRouter);

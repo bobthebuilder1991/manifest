@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { errMsg, errStatus, useInvalidateApps } from "@/lib/api";
 
 export function CalendarPanel({ app }: { app: ManifestApp }) {
-  const declared = app.spec.permissions ?? [];
+  const declared = ["calendar.read","calendar.write"] as const;
   const granted = app.permissions ?? [];
   const update = useUpdateApp();
   const invalidate = useInvalidateApps();
@@ -37,9 +37,6 @@ export function CalendarPanel({ app }: { app: ManifestApp }) {
     qc.removeQueries({ queryKey: getGetAppCalendarQueryKey(app.id) });
   }, [app.id, app.version, app.permissions.join(","), connection.data?.connectionId, connected, qc]);
 
-  if (declared.length === 0) {
-    return <div className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">This tool does not declare calendar access. Ask the builder to add it if you want calendar context.</div>;
-  }
 
   function toggle(p: AppUpdatePermissionsItem, on: boolean) {
     setPermErr(null);
@@ -81,7 +78,8 @@ export function CalendarPanel({ app }: { app: ManifestApp }) {
         <Link href="/settings" className="ml-2 underline">Manage your Calendar connection</Link>
       </div>
       <div className="rounded-xl border border-border bg-card p-4">
-        <div className="mb-3 flex items-center gap-2 font-medium"><ShieldCheck className="h-4 w-4 text-accent" />Permissions this tool asked for</div>
+        <div className="mb-3 flex items-center gap-2 font-medium"><ShieldCheck className="h-4 w-4 text-accent" />Optional Calendar tools for this app</div>
+        <p className="mb-2 text-xs text-muted-foreground">Off until you grant access. These grants also allow reviewed voice or typed Calendar commands without changing your app definition.</p>
         {(["calendar.read", "calendar.write"] as const).filter((p) => declared.includes(p)).map((p) => (
           <label key={p} className="flex items-center justify-between gap-4 py-2 text-[14px]">
             <span><span className="font-mono text-[13px]">{p}</span><span className="block text-[12px] text-muted-foreground">{p === "calendar.read" ? "List upcoming events when you press Load." : "Create events, always after you confirm exact details."}</span></span>

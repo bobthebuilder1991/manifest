@@ -22,8 +22,8 @@ export default function Dashboard() {
         Say it or type it. You will see the definition and a running preview before anything goes near your face.
       </PageHeader>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
-        <div className="rise"><ComposePanel templates={templates.data} /></div>
+      <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="rise min-w-0"><ComposePanel templates={templates.data} /></div>
         <div className="grid grid-cols-3 gap-px self-start overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-1">
           {[["Tools", summary.data?.apps], ["Favorites", summary.data?.favorites], ["Saved versions", summary.data?.versions]].map(([k, v]) => (
             <div key={k as string} className="bg-card p-4">

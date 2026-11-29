@@ -3,8 +3,13 @@ import { randomUUID } from "node:crypto";
 import { db, manifestOperationLeases, manifestUsageWindows } from "@workspace/db";
 import { HttpError } from "./manifest-service";
 import { betaPolicy } from "./manifest-beta-rules";
+import { betaStorageMessage, reportBetaStorageFailure } from "./manifest-beta-storage";
 
-export async function consumeBetaCredits(ownerId: string, credits: number, env: NodeJS.ProcessEnv = process.env) {
+// Independent API instances use their own clients but the same database locks,
+// lease rows and usage rows. Injectable client also permits isolated DB tests.
+export function createBetaControls(database: typeof db = db) {
+
+async function consumeBetaCredits(ownerId: string, credits: number, env: NodeJS.ProcessEnv = process.env) {
   if (env.NODE_ENV !== "production") return;
   const policy = betaPolicy(env);
   if (!policy.enabled || policy.dailyCredits === null || policy.globalDailyCredits === null) {
@@ -15,7 +20,7 @@ export async function consumeBetaCredits(ownerId: string, credits: number, env: 
   }
   const window = new Date().toISOString().slice(0, 10);
   try {
-    await db.transaction(async tx => {
+    await database.transaction(async tx => {
       const reserve = (id: string, limit: number) => tx.insert(manifestUsageWindows)
         .values({ ownerId:id, window, creditsUsed:credits })
         .onConflictDoUpdate({
@@ -31,11 +36,11 @@ export async function consumeBetaCredits(ownerId: string, credits: number, env: 
     });
   } catch (error) {
     if (error instanceof HttpError) throw error;
-    throw new HttpError(503, "Beta usage accounting is unavailable. This operation was not started.");
+    throw new HttpError(503, betaStorageMessage(reportBetaStorageFailure("reserve_credits", error).reason));
   }
 }
 
-export async function acquireBetaOperationLease(ownerId: string, env: NodeJS.ProcessEnv = process.env) {
+async function acquireBetaOperationLease(ownerId: string, env: NodeJS.ProcessEnv = process.env) {
   if (env.NODE_ENV !== "production") return null;
   const policy = betaPolicy(env);
   if (!policy.enabled) throw new HttpError(503, "Controlled-beta usage is disabled until its limits are configured.");
@@ -43,7 +48,7 @@ export async function acquireBetaOperationLease(ownerId: string, env: NodeJS.Pro
   const now = new Date();
   const expiresAt = new Date(now.getTime() + 10 * 60 * 1000);
   try {
-    await db.transaction(async tx => {
+    await database.transaction(async tx => {
       // Serialize only the brief lease acquisition so per-user and global
       // concurrency checks are atomic across API instances.
       await tx.execute(sql`SELECT pg_advisory_xact_lock(782614091)`);
@@ -58,15 +63,20 @@ export async function acquireBetaOperationLease(ownerId: string, env: NodeJS.Pro
     return id;
   } catch (error) {
     if (error instanceof HttpError) throw error;
-    throw new HttpError(503, "Shared beta concurrency controls are unavailable. This operation was not started.");
+    throw new HttpError(503, betaStorageMessage(reportBetaStorageFailure("acquire_lease", error).reason));
   }
 }
 
-export async function releaseBetaOperationLease(id: string, env: NodeJS.ProcessEnv = process.env) {
+async function releaseBetaOperationLease(id: string, env: NodeJS.ProcessEnv = process.env) {
   if (env.NODE_ENV !== "production") return;
   try {
-    await db.delete(manifestOperationLeases).where(eq(manifestOperationLeases.id,id));
-  } catch {
+    await database.delete(manifestOperationLeases).where(eq(manifestOperationLeases.id,id));
+  } catch (error) {
+    reportBetaStorageFailure("release_lease", error);
     // The lease expires automatically; do not mask the completed response.
   }
 }
+return { consumeBetaCredits, acquireBetaOperationLease, releaseBetaOperationLease };
+}
+
+export const { consumeBetaCredits, acquireBetaOperationLease, releaseBetaOperationLease } = createBetaControls();

@@ -1,38 +1,142 @@
 // Trusted source template. AI output is written to definition.json, never interpolated into executable source.
 export const standaloneMain = `
-import {AppSpecSchema,applyAction,getBlockValue,isVisible,renderScreen,initializeRecords,activeWarnings,canUndo,queryCollection,hasPendingTimerEffects} from "./runtime";
+import {AppSpecSchema,applyAction,getBlockValue,isVisible,renderScreen,initializeRecords,activeWarnings,canUndo,queryCollection,hasPendingTimerEffects,createHudController,createScreenMenu,openCaptureSession,createHudTrace,observeEvenTransport,safeTraceError,timerButtonLabel,validateRuntimeCommandPlan,executeRuntimeCommand,hasEvenHost} from "./runtime";
 import definition from "../definition.json";
 import manifest from "../app.json";
-import {waitForEvenAppBridge,TextContainerProperty,TextContainerUpgrade,CreateStartUpPageContainer,OsEventTypeList} from "@evenrealities/even_hub_sdk";
+import {waitForEvenAppBridge,TextContainerProperty,TextContainerUpgrade,CreateStartUpPageContainer,RebuildPageContainer,MenuContainerProperty,MenuItemProperty} from "@evenrealities/even_hub_sdk";
+import {ImageContainerProperty,ImageRawDataUpdate,ImageRawDataUpdateResult} from "@evenrealities/even_hub_sdk";
+import {createHudPainter,queueHudBridge} from "./hud-raster";
 const spec=AppSpecSchema.parse(definition);
 const storageKey="manifest:"+manifest.package_id;
 let records={};
-let screenIndex=0,focus=0,bridge=null,unsubscribe=null;
-try { records=JSON.parse(localStorage.getItem(storageKey)||"{}"); } catch {}
+let localRecordsLoaded=false;
+let bridge=null,pageSession=null,connectionAttempt=0,connectionAbort=null;
+const drafts={};
+try { const saved=localStorage.getItem(storageKey);if(saved){records=JSON.parse(saved);localRecordsLoaded=true;} } catch {}
 records=initializeRecords(spec,records);
 const root=document.getElementById("app");
 const status=document.getElementById("status");
 const hud=document.getElementById("hud");
 let lastText="";
 let liveLists=[];
-function current(){return spec.screens[screenIndex]}
-function blocks(){return current().blocks.filter(b=>isVisible(b,records))}
-function targets(){
-  return blocks().flatMap(b=>b.type==="checklist"?(b.items||[]).map((v,i)=>({b,index:i,label:v})):
-  ["counter","timer","navigation"].includes(b.type)?[{b,label:b.label}]:[]);
+let displayUpdates=Promise.resolve();
+let actionQueue=Promise.resolve();
+const trace=createHudTrace();
+let transportObserver=null;
+const traceDetails=document.createElement("details");
+const traceSummary=document.createElement("summary");traceSummary.textContent="Safe input trace — metadata and numeric state only";
+const traceOutput=document.createElement("textarea");traceOutput.readOnly=true;traceOutput.rows=12;traceOutput.id="hud-trace-output";
+traceOutput.style.width="100%";traceOutput.setAttribute("aria-label","Safe input trace");
+traceDetails.append(traceSummary,traceOutput,button("Clear trace",()=>trace.clear()),button("Check listener",()=>{
+  trace.add("subscription.check",{sdkSubscription:Boolean(pageSession),rawHookCurrent:transportObserver?.current()??false,bridgeMatches:window.EvenAppBridge===bridge});
+}));
+document.body.append(traceDetails);trace.subscribe(()=>traceOutput.value=trace.json());
+const controller=createHudController({spec:()=>spec,records:()=>records,drafts:()=>drafts,
+  clearDraft:id=>delete drafts[id],execute:input=>act(input,true),changed:()=>paint(),exit:()=>pageSession?.exit()??"preview",trace:trace.add});
+const screenMenu=createScreenMenu(spec);
+const gesture=kind=>controller.gesture(kind);
+// Optional voice service: loopback companion only, disabled until owner configures it.
+const voice=document.createElement("section");
+const voiceTitle=document.createElement("h2");voiceTitle.textContent="Operate this app by typing or recording";
+const command=document.createElement("textarea");command.maxLength=2000;command.setAttribute("aria-label","Runtime command");
+const consent=document.createElement("input");consent.type="checkbox";
+const consentLabel=document.createElement("label");consentLabel.append(consent,document.createTextNode("I consent to sending this recording for transcription and relevant app data for command planning."));
+const voiceStatus=document.createElement("p");voiceStatus.setAttribute("role","status");
+let reviewed=null,voiceBusy=false,mic=null,media=null,micCancelled=false;
+function cancelVoiceRecording(){micCancelled=true;if(mic?.state==="recording")mic.stop();media?.getTracks().forEach(t=>t.stop());}
+window.addEventListener("pagehide",cancelVoiceRecording);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelVoiceRecording();});
+function voiceFingerprint(){return JSON.stringify(records);}
+async function voiceFetch(path,data){
+  if(!/^https?:$/.test(location.protocol)||!["localhost","127.0.0.1"].includes(location.hostname))
+    throw new Error("Optional voice requires the separately configured local companion service. Packaged offline mode keeps manual controls.");
+  const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),credentials:"same-origin"});
+  const output=await response.json();if(!response.ok)throw new Error(output.error||"Voice service unavailable.");return output;
 }
+const reviewButton=button("Review command",async()=>{
+  if(voiceBusy)return;if(!consent.checked)throw new Error("Consent is required before sending app context.");
+  voiceBusy=true;reviewed=null;
+  const fingerprint=voiceFingerprint(),screenId=current().id;
+  try{
+    const plan=await voiceFetch("/voice/plan",{command:command.value,spec,records,activeScreenId:screenId});
+    const validated=validateRuntimeCommandPlan(spec,records,screenId,plan,"standalone");
+    voiceStatus.textContent=validated.plan.message+(validated.plan.question?" "+validated.plan.question:"")+" "+validated.plan.steps.map(s=>s.label).join("; ");
+    if(plan.status==="ready"){reviewed={plan:validated.plan,screenId,fingerprint,id:crypto.randomUUID()};voiceStatus.textContent+=" Review all steps, then Confirm and run.";}
+  }finally{voiceBusy=false;}
+});
+const confirmButton=button("Confirm and run",()=>{
+  if(!reviewed)throw new Error("Review a command first.");
+  const selected=reviewed;
+  const job=actionQueue.then(async()=>{
+    if(selected.fingerprint!==voiceFingerprint())throw new Error("Data changed. Review a new plan.");
+    const result=executeRuntimeCommand(spec,records,selected.screenId,selected.plan,selected.id,true,"standalone");
+    const previous=records;records=result.records;
+    try{await persist();}catch(e){records=previous;throw e;}
+    reviewed=null;showScreen(result.finalScreenId);paint();voiceStatus.textContent=result.querySummaries.length?result.querySummaries.join("\\n\\n"):"Command completed.";
+  });
+  actionQueue=job.catch(()=>{});return job;
+});
+const recordButton=button("Record on this device",async()=>{
+  if(!consent.checked)throw new Error("Recording consent required.");
+  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined")throw new Error("Microphone unavailable; type instead.");
+  if(mic||voiceBusy)return;
+  micCancelled=false;
+  media=await navigator.mediaDevices.getUserMedia({audio:true});
+  const type=["audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus","audio/mp4"].find(t=>MediaRecorder.isTypeSupported(t));
+  const recorder=new MediaRecorder(media,type?{mimeType:type}:undefined);mic=recorder;
+  let chunks=[],size=0;
+  const timer=setTimeout(()=>{if(recorder.state==="recording")recorder.stop();},120000);
+  recorder.ondataavailable=e=>{size+=e.data.size;if(size<=10*1024*1024)chunks.push(e.data);else recorder.stop();};
+  recorder.onstop=async()=>{
+    clearTimeout(timer);media?.getTracks().forEach(t=>t.stop());media=null;mic=null;
+    if(micCancelled){chunks=[];voiceStatus.textContent="Local recording discarded.";return;}
+    try{
+      if(size>10*1024*1024)throw new Error("Recording exceeded 10 MiB.");
+      const blob=new Blob(chunks,{type:recorder.mimeType});chunks=[];voiceBusy=true;
+      const bytes=new Uint8Array(await blob.arrayBuffer());let binary="";
+      for(const byte of bytes)binary+=String.fromCharCode(byte);
+      const result=await voiceFetch("/voice/transcribe",{source:"browser",consent:"transcription-v1",audio:btoa(binary)});
+      command.value=(command.value+" "+result.text).trim();voiceStatus.textContent="Transcript ready. Review and submit separately.";
+    }catch(e){voiceStatus.textContent=e.message;}finally{voiceBusy=false;}
+  };
+  recorder.onerror=()=>{cancelVoiceRecording();voiceStatus.textContent="Microphone failed. Type instead.";};
+  recorder.start(250);voiceStatus.textContent="Recording. Stop to transcribe; microphone is not always on.";
+});
+voice.append(voiceTitle,command,consentLabel,reviewButton,confirmButton,button("Cancel plan",()=>{reviewed=null;voiceStatus.textContent="Plan cancelled.";}),recordButton,
+  button("Stop and transcribe",()=>{if(mic?.state==="recording")mic.stop();}),button("Cancel recording",cancelVoiceRecording),voiceStatus);
+document.body.append(voice);
+function current(){return spec.screens.find(s=>s.id===controller.view().screenId)||spec.screens[0]}
+function blocks(){return current().blocks.filter(b=>isVisible(b,records))}
 async function persist(){
   localStorage.setItem(storageKey,JSON.stringify(records));
-  if(bridge) await bridge.setLocalStorage(storageKey,JSON.stringify(records));
+  localRecordsLoaded=true;
+  trace.add("persistence.response",{mode:"local",result:"saved"});
+  if(bridge)try{
+    const result=await queueHudBridge(bridge,()=>bridge.setLocalStorage(storageKey,JSON.stringify(records)));
+    trace.add("persistence.native",{result});
+    if(result!==true)throw new Error("Even storage rejected");
+  }
+  catch{trace.add("persistence.native",{result:"rejected"});status.textContent="Saved in this browser; Even storage sync failed. Keep this browser data.";}
 }
-async function act(input){
-  try{records=applyAction(spec,records,{actionId:crypto.randomUUID(),...input});await persist();paint();}
-  catch(e){status.textContent=e.message;}
+function act(input,strict=false){
+  const execute=async()=>{
+  const previous=records;
+  try{
+    records=applyAction(spec,records,{actionId:crypto.randomUUID(),...input});await persist();
+    if(input.action==="submit")delete drafts[input.blockId];
+    if(input.action==="recordCreate")for(const b of spec.screens.flatMap(s=>s.blocks))if(b.type==="recordForm"&&b.collectionId===input.collectionId)delete drafts[b.id];
+    paint();
+  }
+  catch(e){records=previous;status.textContent=e.message;paint();if(strict)throw e;}
+  };
+  const result=actionQueue.then(execute,execute);
+  actionQueue=result.catch(()=>{});
+  return result;
 }
 function button(text,fn){
   const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=()=>Promise.resolve(fn()).catch(e=>{status.textContent=e.message});return b;
 }
-function showScreen(id){screenIndex=Math.max(0,spec.screens.findIndex(s=>s.id===id));focus=0;paint()}
+function showScreen(id){controller.selectScreen(id)}
 function paint(){
   root.replaceChildren();
   liveLists=[];
@@ -40,7 +144,7 @@ function paint(){
   const h=document.createElement("h1");h.textContent=spec.name;root.append(h);
   if(canUndo(records))root.append(button("Undo last action",()=>act({action:"undo"})));
   const nav=document.createElement("nav");
-  spec.screens.forEach((s,i)=>nav.append(button((i===screenIndex?"• ":"")+s.title,()=>showScreen(s.id))));
+  spec.screens.forEach(s=>nav.append(button((s.id===current().id?"• ":"")+s.title,()=>showScreen(s.id))));
   root.append(nav);
   for(const b of blocks()){
     const section=document.createElement("section");
@@ -53,7 +157,12 @@ function paint(){
     }
     if(b.type==="timer"){
       const out=document.createElement("output");out.id="timer-"+b.id;out.textContent=format(v);section.append(out);
-      ["start","pause","reset"].forEach(action=>section.append(button(action,()=>act({blockId:b.id,action}))));
+      const running=records[b.id]?.startedAt!=null&&v>0;
+      const toggle=button(timerButtonLabel(v,b.duration,running,records[b.id]?.hasStarted),()=>act({blockId:b.id,action:records[b.id]?.startedAt!=null?"pause":"start"}));
+      toggle.id="timer-toggle-"+b.id;
+      toggle.disabled=v<=0;section.append(toggle,button("Reset",()=>{
+        if(confirm("Reset this timer to its configured duration and stop it? Other records are unchanged. Undo is available."))return act({blockId:b.id,action:"reset"});
+      }));
     }
     if(b.type==="checklist")(b.items||[]).forEach((text,i)=>section.append(button((v[i]?"[x] ":"[ ] ")+text,()=>act({blockId:b.id,action:"toggle",index:i}))));
     if(b.type==="form"){
@@ -61,10 +170,11 @@ function paint(){
       const inputs={};
       for(const f of b.fields||[]){
         const label=document.createElement("label");label.textContent=f.label;
-        const input=document.createElement("input");input.type=f.type==="number"?"number":"text";input.step="any";input.maxLength=500;input.value=String(v[f.key]??"");
+        const input=document.createElement("input");input.type=f.type==="number"?"number":"text";input.step="any";input.maxLength=500;input.value=String(drafts[b.id]?.[f.key]??v[f.key]??"");
         label.append(input);inputs[f.key]=input;form.append(label);
       }
       const submit=document.createElement("button");submit.textContent="Save";
+      form.oninput=()=>{drafts[b.id]=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]));updateHud();};
       form.append(submit);form.onsubmit=e=>{e.preventDefault();act({blockId:b.id,action:"submit",values:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]))})};
       section.append(form);
     }
@@ -97,7 +207,7 @@ function paint(){
     }
     if(b.type==="recordForm"){
       const collection=(spec.collections||[]).find(c=>c.id===b.collectionId);
-      if(collection)section.append(createRecordForm(collection,null,"recordCreate"));
+      if(collection)section.append(createRecordForm(collection,null,"recordCreate",b.id));
     }
     root.append(section);
   }
@@ -119,7 +229,10 @@ function createQueryControls(block,collection){
   const fields=collection.fields.filter(f=>!block.filterFields?.length||block.filterFields.includes(f.key));
   function draw(){
     form.replaceChildren();
-    const zone=document.createElement("p");zone.textContent="Dates use "+(spec.timeZone||"UTC")+". Filters combine with fixed view filters.";form.append(zone);
+    const zone=document.createElement("p");zone.textContent="Dates use "+(spec.timeZone||"UTC")+". "+(draft.replaceFilters?"Temporary filters replace saved view filters; the definition is unchanged.":"Filters combine with saved view filters.");form.append(zone);
+    const override=document.createElement("input");override.type="checkbox";override.checked=Boolean(draft.replaceFilters);
+    override.onchange=()=>{draft.replaceFilters=override.checked;};
+    const overrideLabel=document.createElement("label");overrideLabel.append(override,document.createTextNode("Use temporary filters instead of saved view filters"));form.append(overrideLabel);
     if(block.searchable){const label=document.createElement("label");label.textContent="Search records";const input=document.createElement("input");input.type="search";input.value=draft.text||"";input.oninput=()=>draft.text=input.value;label.append(input);form.append(label);}
     draft.filters.forEach((filter,index)=>{
       const row=document.createElement("div"),field=fields.find(f=>f.key===filter.field)||fields[0];
@@ -130,7 +243,8 @@ function createQueryControls(block,collection){
       row.append(selectControl("Comparison",operators.map(value=>({value,label:value.replaceAll("_"," ")})),filter.operator,value=>{filter.operator=value;draw();}));
       if(filter.operator==="upcoming"){const input=document.createElement("input");input.type="number";input.min="0";input.max="3650";input.setAttribute("aria-label","Upcoming days");input.value=String(filter.days??7);input.oninput=()=>filter.days=Number(input.value);row.append(input);}
       else if(!["overdue","today"].includes(filter.operator)){
-        if(field.type==="enum")row.append(selectControl("Filter value",field.options,filter.value,value=>filter.value=value));
+        if(filter.valueField)row.append(selectControl("Compare with field",collection.fields.filter(f=>f.type==="number").map(f=>({value:f.key,label:"Field: "+f.label})),filter.valueField,value=>filter.valueField=value));
+        else if(field.type==="enum")row.append(selectControl("Filter value",field.options,filter.value,value=>filter.value=value));
         else if(field.type==="boolean")row.append(selectControl("Filter value",[{value:"false",label:"No"},{value:"true",label:"Yes"}],String(filter.value),value=>filter.value=value==="true"));
         else if(field.type==="relation"){
           const target=spec.collections.find(c=>c.id===field.targetCollection),label=target.fields.find(f=>f.type==="text")?.key||"id";
@@ -159,7 +273,8 @@ function recordFieldValue(field,value,store){
   if(field?.type==="enum")return field.options.find(option=>option.value===value)?.label||String(value??"—");
   return value==null||value===""?"—":String(value);
 }
-function createRecordForm(collection,row,action){
+function createRecordForm(collection,row,action,blockId){
+  if(!row&&blockId)row=drafts[blockId];
   const form=document.createElement("form"),controls={};
   form.style.display="grid";form.style.gap="8px";
   for(const field of collection.fields){
@@ -192,63 +307,102 @@ function createRecordForm(collection,row,action){
   }
   const save=document.createElement("button");save.textContent=action==="recordCreate"?"Add record":"Save changes";form.append(save);
   form.onsubmit=e=>{e.preventDefault();const values={};for(const field of collection.fields){const input=controls[field.key];values[field.key]=field.type==="boolean"?input.checked:field.type==="relation"?field.multiple?Array.from(input.selectedOptions,o=>o.value):input.value:field.type==="number"?(input.value===""?0:Number(input.value)):input.value;}act({action,collectionId:collection.id,recordId:row?.id,values});};
+  if(blockId){
+    const capture=()=>{
+      drafts[blockId]=Object.fromEntries(collection.fields.map(field=>{
+        const input=controls[field.key];
+        return [field.key,field.type==="boolean"?input.checked:field.type==="relation"&&field.multiple?Array.from(input.selectedOptions,o=>o.value):input.value];
+      }));updateHud();
+    };
+    form.addEventListener("input",capture);form.addEventListener("change",capture);
+  }
   return form;
 }
 async function updateHud(){
-  let text=renderScreen(spec,records,current().id);
-  const options=targets();
-  const lines=text.split("\\n");lines[1]="> "+(options[focus]?.label||"Swipe to change screen");text=lines.join("\\n");
-  hud.textContent=text;
-  if(bridge && text!==lastText){
-    lastText=text;
-    try {
-      const ok=await bridge.textContainerUpgrade(new TextContainerUpgrade({containerID:1,containerName:"main",content:text}));
-      if(!ok)status.textContent="Display update rejected by bridge";
-    } catch(e){status.textContent=e.message;}
+  const frame=controller.view(),text=frame.text,frameKey=frame.visual.key;
+  hud.innerHTML=frame.visual.svg;
+  hud.setAttribute("role","img");hud.setAttribute("aria-label",frame.visual.description);
+  hud.style.whiteSpace="normal";hud.style.padding="0";hud.style.lineHeight="0";
+  const svg=hud.querySelector("svg");if(svg)svg.style.cssText="width:100%;height:auto;display:block";
+  if(pageSession && frameKey!==lastText){
+    const session=pageSession;
+    displayUpdates=displayUpdates.catch(()=>{}).then(async()=>{
+      if(pageSession!==session||frameKey===lastText||controller.view().visual.key!==frameKey)return;
+      trace.add("hud.request",{containerID:2,characters:text.length,result:"pending"});
+      await session.update(text,frame.visual.svg);
+      trace.add("hud.result",{containerID:2,result:true});
+      lastText=frameKey;
+    });
+    try{await displayUpdates;}catch(e){trace.add("hud.error",safeTraceError(e));if(pageSession===session)status.textContent=e.message;}
   }
-}
-async function gesture(kind){
-  const options=targets();
-  if(kind==="double"){
-    if(screenIndex===0)await bridge?.shutDownPageContainer(1);else showScreen(spec.screens[0].id);
-    return;
-  }
-  if(kind==="up"||kind==="down"){
-    if(kind==="down" && focus>=options.length-1){screenIndex=(screenIndex+1)%spec.screens.length;focus=0;paint();}
-    else if(kind==="up" && focus===0){screenIndex=(screenIndex+spec.screens.length-1)%spec.screens.length;focus=0;paint();}
-    else {focus=Math.max(0,Math.min(options.length-1,focus+(kind==="down"?1:-1)));updateHud();}
-    return;
-  }
-  const target=options[focus];if(!target)return;
-  const b=target.b;
-  if(b.type==="navigation"){showScreen(b.target);return;}
-  if(b.type==="counter")await act({blockId:b.id,action:"increment"});
-  if(b.type==="timer")await act({blockId:b.id,action:records[b.id]?.startedAt?"pause":"start"});
-  if(b.type==="checklist")await act({blockId:b.id,action:"toggle",index:target.index});
 }
 async function connect(){
+  if(!hasEvenHost(window)){status.textContent="Browser preview: glasses connection requires the official Even app or simulator. Typing, this device's microphone and manual controls remain available.";return;}
+  const attempt=++connectionAttempt;
+  connectionAbort?.abort();connectionAbort=new AbortController();
+  const signal=connectionAbort.signal;
+  pageSession?.disconnect();pageSession=null;
   status.textContent="Waiting for Even app bridge…";
+  const diagnostic=document.getElementById("capture-diagnostic")||document.body.appendChild(Object.assign(document.createElement("p"),{id:"capture-diagnostic"}));
+  diagnostic.setAttribute("role","status");
   let timeout;
   try{
     const ready=await Promise.race([waitForEvenAppBridge(),new Promise((_,reject)=>timeout=setTimeout(()=>reject(new Error("Browser preview • no Even bridge detected. Open in the official simulator or Even app.")),6000))]);
     clearTimeout(timeout);
-    const saved=await ready.getLocalStorage(storageKey);
-    if(saved){try{records=JSON.parse(saved)}catch{}}
-    const result=await ready.createStartUpPageContainer(new CreateStartUpPageContainer({containerTotalNum:1,textObject:[new TextContainerProperty({containerID:1,containerName:"main",xPosition:0,yPosition:0,width:576,height:288,borderWidth:0,paddingLength:4,isEventCapture:1,content:renderScreen(spec,records,current().id)})]}));
-    if(result!==0)throw new Error("Bridge rejected startup page: "+result);
-    bridge=ready;
-    unsubscribe?.();
-    unsubscribe=bridge.onEvenHubEvent(event=>{
-      const e=event.textEvent??event.listEvent;if(!e)return;
-      const type=e.eventType;
-      const kind=type===OsEventTypeList.SCROLL_TOP_EVENT?"up":type===OsEventTypeList.SCROLL_BOTTOM_EVENT?"down":type===OsEventTypeList.DOUBLE_CLICK_EVENT?"double":type===OsEventTypeList.CLICK_EVENT||type===undefined?"click":null;
-      if(kind)gesture(kind).catch(err=>status.textContent=err.message);
+    const saved=await queueHudBridge(ready,()=>ready.getLocalStorage(storageKey));
+    if(attempt!==connectionAttempt||signal.aborted)return;
+    if(saved&&!localRecordsLoaded){try{records=initializeRecords(spec,JSON.parse(saved))}catch{}}
+    let session;
+    const paintImages=createHudPainter(async tile=>{
+      const result=await queueHudBridge(ready,()=>ready.updateImageRawData(new ImageRawDataUpdate(tile)));
+      const accepted=ImageRawDataUpdateResult.isSuccess(result);
+      trace.add("hud.image",{containerID:tile.containerID,bytes:tile.imageData.length,result:String(result)});
+      return accepted;
     });
+    session=await openCaptureSession({
+      key:ready,signal,content:controller.view().text,graphics:typeof ready.updateImageRawData==="function",
+      svg:controller.view().visual.svg,menuObject:screenMenu.menuObject,
+      host:{
+        create:page=>queueHudBridge(ready,()=>ready.createStartUpPageContainer(new CreateStartUpPageContainer({...page,textObject:page.textObject.map(t=>new TextContainerProperty(t)),imageObject:page.imageObject?.map(i=>new ImageContainerProperty(i)),menuObject:page.menuObject?new MenuContainerProperty({menuItems:page.menuObject.menuItems.map(item=>new MenuItemProperty(item))}):undefined}))),
+        rebuild:page=>queueHudBridge(ready,()=>ready.rebuildPageContainer(new RebuildPageContainer({...page,textObject:page.textObject.map(t=>new TextContainerProperty(t)),imageObject:page.imageObject?.map(i=>new ImageContainerProperty(i)),menuObject:page.menuObject?new MenuContainerProperty({menuItems:page.menuObject.menuItems.map(item=>new MenuItemProperty(item))}):undefined}))),
+        upgrade:update=>queueHudBridge(ready,()=>ready.textContainerUpgrade(new TextContainerUpgrade(update))),
+        paint:paintImages,
+        subscribe:listener=>{
+          const observer=observeEvenTransport(window,trace.add);transportObserver=observer;
+          const off=ready.onEvenHubEvent(listener);trace.add("subscription.sdk",{result:"attached"});
+          return()=>{off();observer.stop();if(transportObserver===observer)transportObserver=null;trace.add("subscription.sdk",{result:"detached"});};
+        },exit:()=>queueHudBridge(ready,()=>ready.shutDownPageContainer(1)),
+      },
+      onEvent:event=>{controller.event(event).catch(err=>status.textContent=err.message);},
+      onDiagnostic:d=>{
+        if(attempt!==connectionAttempt)return;
+        if(d.phase==="disconnected"){
+          if(pageSession===session)pageSession=null;
+          controller.suspend();
+          status.textContent="Native session ended. Reconnect; reopen the app if the host closed it. Saved data is retained.";
+        }
+        diagnostic.textContent="Input capture: "+d.phase+" | input #"+d.captureId+" flag 1 | display #"+d.displayId+
+          " | display "+d.renderMode+(d.graphicsResult===false?" (graphics unavailable; text fallback)":"")+
+          " | registration "+d.registrationMethod+" result "+String(d.registrationResult)+" #"+d.registration+
+          " | last SDK "+d.operation+" result "+String(d.result)+" | received "+d.events+" | "+d.lastEvent+
+          ". Host acceptance alone does not verify native capture; a received event verifies delivery.";
+      },
+    });
+    if(attempt!==connectionAttempt||signal.aborted){session.disconnect();return;}
+    bridge=ready;pageSession=session;controller.resume();
     status.textContent="Even bridge active • hardware identity not verified";
     lastText="";paint();
-  }catch(e){status.textContent=e.message;}finally{clearTimeout(timeout);}
+  }catch(e){if(attempt===connectionAttempt)status.textContent=e.message;}finally{clearTimeout(timeout);}
 }
-document.getElementById("connect").onclick=connect;
+document.getElementById("connect").onclick=()=>{
+  if(controller.view().busy){status.textContent="Wait for accepted actions/system exit to finish before reconnecting.";return;}
+  return connect();
+};
+const registerButton=button("Re-register input",async()=>{
+  try{if(!pageSession)throw new Error("Connect to the official host first.");await pageSession.register();}
+  catch(e){status.textContent=e.message;}
+});
+registerButton.id="register-input";document.getElementById("controls").append(registerButton);
 const warningHost=document.getElementById("warnings");
 function paintWarnings(){
   warningHost.replaceChildren();
@@ -259,11 +413,14 @@ function paintWarnings(){
   }
 }
 ["up","click","down","double"].forEach(kind=>document.getElementById("controls").append(button(kind,()=>gesture(kind))));
-window.addEventListener("pagehide",()=>unsubscribe?.());
+window.addEventListener("pagehide",()=>{connectionAttempt++;connectionAbort?.abort();pageSession?.disconnect();});
 let ticking=false;
 setInterval(async()=>{
   if(!ticking&&hasPendingTimerEffects(spec,records)){ticking=true;try{await act({action:"tick"});}finally{ticking=false;}}
-  for(const b of blocks())if(b.type==="timer"){const out=document.getElementById("timer-"+b.id);if(out)out.textContent=format(getBlockValue(b,records));}
+  for(const b of blocks())if(b.type==="timer"){
+    const value=getBlockValue(b,records);const out=document.getElementById("timer-"+b.id);if(out)out.textContent=format(value);
+    const toggle=document.getElementById("timer-toggle-"+b.id);if(toggle){toggle.textContent=timerButtonLabel(value,b.duration,records[b.id]?.startedAt!=null&&value>0,records[b.id]?.hasStarted);toggle.disabled=value<=0;}
+  }
   for(const b of blocks())if(b.type==="calculation"){const out=document.getElementById("derived-"+b.id);if(out)out.textContent=String(getBlockValue(b,records,Date.now(),spec));}
   for(const refresh of liveLists)refresh();
   paintWarnings();
@@ -287,10 +444,14 @@ await mkdir("dist",{recursive:true});
 await build({entryPoints:["src/main.ts"],bundle:true,format:"esm",platform:"browser",target:"es2022",outfile:"dist/main.js",minify:true});
 await copyFile("index.html","dist/index.html");
 await copyFile("public/icon.png","dist/icon.png");
+await build({entryPoints:["src/voice-service.ts"],bundle:true,format:"esm",platform:"node",packages:"external",outfile:"voice-service.mjs"});
 `;
 export const standaloneServe = `import http from "node:http";
 import {readFile} from "node:fs/promises";
+import {voiceRequest} from "./voice-service.mjs";
 const files={"/":"index.html","/index.html":"index.html","/main.js":"main.js","/icon.png":"icon.png"};
 const types={"index.html":"text/html","main.js":"text/javascript","icon.png":"image/png"};
-http.createServer(async(req,res)=>{const name=files[(req.url||"/").split("?")[0]];if(!name){res.writeHead(404);res.end();return;}try{res.setHeader("Content-Type",types[name]);res.end(await readFile(new URL("./dist/"+name,import.meta.url)));}catch{res.writeHead(500);res.end("Run npm run build first");}}).listen(Number(process.env.PORT||5173),"0.0.0.0");
+http.createServer(async(req,res)=>{
+if(req.method==="POST"&&["/voice/plan","/voice/transcribe"].includes(req.url))return voiceRequest(req,res);
+const name=files[(req.url||"/").split("?")[0]];if(!name){res.writeHead(404);res.end();return;}try{res.setHeader("Content-Type",types[name]);res.end(await readFile(new URL("./dist/"+name,import.meta.url)));}catch{res.writeHead(500);res.end("Run npm run build first");}}).listen(Number(process.env.PORT||5173),"127.0.0.1");
 `;
