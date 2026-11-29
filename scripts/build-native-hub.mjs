@@ -12,27 +12,40 @@ const { build } = await import(requireFrontend.resolve("vite"));
 const { default: react } = await import(requireFrontend.resolve("@vitejs/plugin-react"));
 const { default: tailwind } = await import(requireFrontend.resolve("@tailwindcss/vite"));
 const { default: sharp } = await import(requireApi.resolve("sharp"));
+const { transform } = await import(requireApi.resolve("esbuild"));
 export async function buildNativeHub(output = join(root, "generated-artifacts/manifest-native-hub")) {
   const config = JSON.parse(await readFile(join(frontend, "native-hub.config.json"), "utf8"));
   const url = new URL(config.origin);
   if (url.protocol !== "https:" || url.origin !== config.origin) throw Error("Configure the exact published HTTPS origin before packing.");
   const assets = join(output, "dist");
   await mkdir(output, { recursive: true });
-  await build({ configFile: false, root: frontend, base: "./", plugins: [react(), tailwind({ optimize: false })],
+  const previousNodeEnv = process.env.NODE_ENV;
+  // Vite's JSX transform and conditional dependency resolution also use NODE_ENV.
+  // A define alone does not prevent jsxDEV imports in a development workflow.
+  process.env.NODE_ENV = "production";
+  try {
+  await build({ configFile: false, mode: "production", root: frontend, base: "./", plugins: [react(), tailwind({ optimize: false })],
     define: { "import.meta.env.BASE_URL": JSON.stringify("/"), "import.meta.env.DEV": "false",
       "process.env.NODE_ENV": JSON.stringify("production") },
     resolve: { alias: { "@": join(frontend, "src") }, dedupe: ["react", "react-dom"] },
     build: { outDir: assets, emptyOutDir: true, sourcemap: false, minify: true,
       lib: { entry: join(frontend, "src/native-hub/main.tsx"), formats: ["es"], fileName: () => "hub.js", cssFileName: "hub" },
       rollupOptions: { output: { chunkFileNames: "chunks/[name]-[hash].js" } } } });
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+  }
   // No font-provider request or additional network permission in the native package.
   for (const name of await readdir(assets, { recursive: true })) if (name.endsWith(".css")) {
     const text = await readFile(join(assets, name), "utf8");
     // Vite may emit url(...) or minified quoted @import syntax.
-    await writeFile(join(assets, name), text.replace(/@import[^;]*fonts\.googleapis\.com[^;]*;/g, ""));
+    const css = text.replace(/@import\s*(?:"https:\/\/fonts\.googleapis\.com[^"]*"|'https:\/\/fonts\.googleapis\.com[^']*'|url\([^)]*fonts\.googleapis\.com[^)]*\))\s*;/g, "");
+    // Font URLs contain semicolons: stopping at the first one leaves invalid CSS.
+    await transform(css, { loader: "css", logLevel: "silent", logOverride: { "css-syntax-error": "error" } });
+    await writeFile(join(assets, name), css);
   } else if (name.endsWith(".js")) {
     const text = await readFile(join(assets, name), "utf8");
-    if (text.includes("process.env.NODE_ENV")) throw Error("Native browser bundle contains an unresolved Node environment reference.");
+    if (text.includes("process.env.NODE_ENV") || text.includes(".jsxDEV(")) throw Error("Native browser bundle contains a development-only runtime dependency.");
   }
   await writeFile(join(assets, "index.html"), `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manifest Hub</title><link rel="stylesheet" href="./hub.css"></head><body><div id="root"></div><script type="module" src="./hub.js"></script></body></html>`);
   const manifest = { package_id: config.packageId, edition: "202601", name: "Manifest Hub", version: config.version,

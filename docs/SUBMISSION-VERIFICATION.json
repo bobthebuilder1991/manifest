@@ -11,7 +11,8 @@
     "calendarReactDom": { "passed": 4, "failed": 0, "skipped": 0 },
     "semanticHudReactDom": { "passed": 5, "failed": 0, "skipped": 0 },
     "betaPolicy": { "passed": 3, "failed": 0, "skipped": 0 },
-    "total": { "passed": 221, "failed": 0, "skipped": 6 },
+    "nativeBuildEnvironmentParity": { "passed": 1, "failed": 0, "skipped": 0 },
+    "total": { "passed": 222, "failed": 0, "skipped": 6 },
     "liveProviderRequestsEnabled": false
   },
   "checks": {

@@ -157,6 +157,14 @@ real development pairing API. It is not deployed, not an auth bypass and not
 native simulator/microphone evidence. The full suite counts and browser result
 are reported separately with delivery.
 
+`node scripts/test-native-hub-build.mjs` packs in both caller environments and
+checks identical browser payloads, no `jsxDEV` calls/unresolved Node references,
+no remote font import, and restoration of the caller environment. The builder
+explicitly normalizes Vite's production mode: a JavaScript define alone does not
+control JSX transforms or conditional dependency resolution. Official EHPK
+container stamps may differ between pack runs; delivery checksums identify the
+specific files delivered, not a promise that a future pack has identical bytes.
+
 Official CLI pack success is verified locally. Interactive developer self-check
 was blocked by missing Even login. Actual Windows rendering/installation,
 microphone acoustics, locked-phone behavior, R1 and physical G2 remain unverified

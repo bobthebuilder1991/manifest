@@ -89,6 +89,7 @@ pnpm --filter @workspace/api-server run test:hud
 node artifacts/api-server/calendar-command-ui-test.mjs
 node artifacts/api-server/semantic-hud-ui-test.mjs
 pnpm --filter @workspace/api-server run test:device-client
+node scripts/test-native-hub-build.mjs
 PORT=5000 BASE_PATH=/ pnpm run build
 ```
 
