@@ -10,18 +10,19 @@ schemas, tests and lockfile. User records and service credentials are not source
 | Check | Actual result |
 | --- | --- |
 | Full workspace typecheck | Passed |
-| Shared runtime | 119 passed, 0 failed |
+| Shared runtime | 133 passed, 0 failed |
 | Backend integration | 26 passed, 0 failed, 5 live-provider tests skipped |
 | Beta policy | 3 passed, 0 failed |
 | Official SDK/export suite | 9 passed, 0 failed; fresh official package generated |
 | Calendar confirmation UI fixtures | 4 passed, 0 failed |
+| Interactive semantic HUD UI fixtures | 5 passed, 0 failed |
 | Full production build | Passed; existing nonfatal frontend chunk-size warning |
 | Dependency vulnerability scan | 0 findings |
 | Static code scan | 0 findings, complete |
 | Privacy/dataflow scan | 0 findings |
 | Sanitized source Gitleaks 8.26.0 | 0 findings |
 
-Total: **161 tests passed, 0 failed, 5 skipped**. These were run without enabling
+Total: **180 tests passed, 0 failed, 5 skipped**. These were run without enabling
 live-test opt-ins. The SDK/export suite includes a disposable standalone app,
 official package tooling, event dispatch and persistence/reload checks. It does
 not imply a new export of the owner's saved apps.
@@ -51,8 +52,9 @@ Clean scanner output is not a guarantee against every undiscovered issue.
 ## Evidence boundaries and remaining submission work
 
 The owner confirmed native Windows image scoreboard/clock rendering and live
-timer updates before this cosmetic revision. The newest typography/icon polish
-still needs a native visual retest. Physical G2/R1, new real Calendar writes and
+timer updates before this semantic revision. The new interactive agenda,
+confirmation and universal templates still need native visual retesting.
+Physical G2/R1, new real Calendar writes and
 new actual Android microphone capture were not tested in this packaging run.
 No live LLM call, app deployment or public Even Hub submission is performed.
 

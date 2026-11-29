@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CalendarPresentation } from './calendarPresentation.ts';
 import type { ManifestApp } from './manifestApp.ts';
 
 export interface RuntimeCommandExecutionResult {
@@ -15,4 +16,5 @@ export interface RuntimeCommandExecutionResult {
   querySummaries: string[];
   finalScreenId: string;
   navigateToHub: boolean;
+  calendarPresentation?: CalendarPresentation;
 }

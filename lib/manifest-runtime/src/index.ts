@@ -16,6 +16,11 @@ export type {ManifestMenu, ManifestMenuItem} from "./hud-menu.ts";
 export {hasEvenHost} from "./even-host.ts";
 export {buildHudVisual,visualFromText} from "./hud-visual.ts";
 export type {HudVisual,HudVisualOptions} from "./hud-visual.ts";
+export { createPresentationController, normalizePresentation, presentationLines, presentationExpired, eventTime, eventDate, eventDuration } from "./semantic-presentation.ts";
+export type { SemanticPresentation, SemanticView, PresentationEvent } from "./semantic-presentation.ts";
+export { renderSemanticPresentation } from "./semantic-visual.ts";
+export { calendarPresentationModel, presentationForScreen } from "./semantic-adapter.ts";
+export type { CalendarPresentationData } from "./semantic-adapter.ts";
 
 const key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/).refine(v => !["__proto__", "constructor", "prototype"].includes(v), "Reserved identifier");
 const finite = z.number().finite().min(-1e12).max(1e12);

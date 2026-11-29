@@ -12,6 +12,11 @@ export const calendarEventInput=z.object({summary:z.string().trim().min(1).max(1
 export function calendarEventView(e:any){
   return {id:e.id,summary:e.summary??"(Untitled)",start:e.start?.dateTime??e.start?.date??"",
     end:e.end?.dateTime??e.end?.date??"",
+    allDay:!!e.start?.date,
+    ...(typeof e.status==="string"?{status:e.status}:{}),
+    ...(typeof e.start?.timeZone==="string"?{timeZone:e.start.timeZone}:{}),
+    ...(typeof e.location==="string"?{location:e.location}:{}),
+    ...(typeof e.description==="string"?{description:e.description}:{}),
     ...(typeof e.htmlLink==="string"&&e.htmlLink.startsWith("https:")?{htmlLink:e.htmlLink}:{})};
 }
 export async function calendarPermitted(tx:CalendarTx,owner:string,id:string,permission:string){

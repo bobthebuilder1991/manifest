@@ -332,6 +332,15 @@ test("fresh official export executes SDK events, save/undo, navigation, persiste
   const live=await launch();
   assert.match(live.document.getElementById("capture-diagnostic")!.textContent!,/registration startup result 0/);
   await live.sourceClick();assert.equal(live.records.observed,2);assert.match(live.frame,/Observations: 2/);
+  const beforeExplore=JSON.stringify(live.records);
+  const explore=[...live.document.querySelectorAll("button")].find((b:any)=>b.textContent==="Explore this screen's data") as any;
+  assert.ok(explore,"standalone exposes shared semantic data view");
+  explore.click();await pause();
+  await live.event(0);assert.match(live.frame,/DETAILS/);
+  assert.equal(JSON.stringify(live.records),beforeExplore,"overlay click never increments underlying counter");
+  await live.event(0);await live.event(2);await live.event(0);
+  assert.equal(JSON.stringify(live.records),beforeExplore,"closing overlay preserves data and focus");
+  assert.match(live.frame,/Observations: 2/);
   assert.match((live.document.getElementById("hud-trace-output") as any).value,/dispatch.complete/);
   const savedBeforeMenu=JSON.stringify(live.records);
   await live.menuSelect("Timing");assert.match(live.frame,/TIMING/);

@@ -39,6 +39,7 @@ import type {
   DictationInput,
   DictationText,
   ExportResult,
+  GetAppCalendarParams,
   HealthStatus,
   LibrarySummary,
   ManifestApp,
@@ -2311,17 +2312,26 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getRemixAppMutationOptions(options), queryClient);
     }
 
-export const getGetAppCalendarUrl = (id: string,) => {
+export const getGetAppCalendarUrl = (id: string,
+    params?: GetAppCalendarParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/manifest/apps/${id}/calendar`
+  return stringifiedParams.length > 0 ? `/api/manifest/apps/${id}/calendar?${stringifiedParams}` : `/api/manifest/apps/${id}/calendar`
 }
 
-export const getAppCalendar = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<CalendarEvents> => {
+export const getAppCalendar = async (id: string,
+    params?: GetAppCalendarParams, options?: Parameters<typeof customFetch>[1]): Promise<CalendarEvents> => {
 
-  return customFetch<CalendarEvents>(getGetAppCalendarUrl(id),
+  return customFetch<CalendarEvents>(getGetAppCalendarUrl(id,params),
   {
     ...options,
     method: 'GET'
@@ -2334,23 +2344,25 @@ export const getAppCalendar = async (id: string, options?: Parameters<typeof cus
 
 
 
-export const getGetAppCalendarQueryKey = (id: string,) => {
+export const getGetAppCalendarQueryKey = (id: string,
+    params?: GetAppCalendarParams,) => {
     return [
-    `/api/manifest/apps/${id}/calendar`
+    `/api/manifest/apps/${id}/calendar`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetAppCalendarQueryOptions = <TData = Awaited<ReturnType<typeof getAppCalendar>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppCalendar>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetAppCalendarQueryOptions = <TData = Awaited<ReturnType<typeof getAppCalendar>>, TError = ErrorType<unknown>>(id: string,
+    params?: GetAppCalendarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppCalendar>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetAppCalendarQueryKey(id);
+  const queryKey =  queryOptions?.queryKey ?? getGetAppCalendarQueryKey(id,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppCalendar>>> = ({ signal }) => getAppCalendar(id, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAppCalendar>>> = ({ signal }) => getAppCalendar(id,params, { signal, ...requestOptions });
 
 
 
@@ -2364,7 +2376,8 @@ export type GetAppCalendarQueryError = ErrorType<unknown>
 
 
 export function useGetAppCalendar<TData = Awaited<ReturnType<typeof getAppCalendar>>, TError = ErrorType<unknown>>(
- id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppCalendar>>, TError, TData>> & Pick<
+ id: string,
+    params: undefined |  GetAppCalendarParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppCalendar>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAppCalendar>>,
           TError,
@@ -2374,7 +2387,8 @@ export function useGetAppCalendar<TData = Awaited<ReturnType<typeof getAppCalend
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAppCalendar<TData = Awaited<ReturnType<typeof getAppCalendar>>, TError = ErrorType<unknown>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppCalendar>>, TError, TData>> & Pick<
+ id: string,
+    params?: GetAppCalendarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppCalendar>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAppCalendar>>,
           TError,
@@ -2384,16 +2398,18 @@ export function useGetAppCalendar<TData = Awaited<ReturnType<typeof getAppCalend
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAppCalendar<TData = Awaited<ReturnType<typeof getAppCalendar>>, TError = ErrorType<unknown>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppCalendar>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ id: string,
+    params?: GetAppCalendarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppCalendar>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useGetAppCalendar<TData = Awaited<ReturnType<typeof getAppCalendar>>, TError = ErrorType<unknown>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppCalendar>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ id: string,
+    params?: GetAppCalendarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAppCalendar>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetAppCalendarQueryOptions(id,options)
+  const queryOptions = getGetAppCalendarQueryOptions(id,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

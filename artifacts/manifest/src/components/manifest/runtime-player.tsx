@@ -7,7 +7,8 @@ import { HudPreview } from "./hud-preview";
 import { activeWarnings, blockValue, canUndo, checklistChecked, formatValue, render, timerRunning, visible, type Records } from "@/lib/runtime";
 import { bridgeAvailable, connectWithTimeout, type EvenSession, type Gesture } from "@/lib/bridge";
 import { cn } from "@/lib/utils";
-import { createHudController, createHudTrace, hasPendingTimerEffects, timerButtonLabel,formatCalendarHud,visualFromText, type HudTraceSink, type HudDrafts, type CaptureDiagnostic } from "@workspace/manifest-runtime";
+import { createHudController, createHudTrace, hasPendingTimerEffects, timerButtonLabel,presentationForScreen, type HudTraceSink, type HudDrafts, type CaptureDiagnostic } from "@workspace/manifest-runtime";
+import {useHudPresentation} from "./use-hud-presentation";
 import { rs } from "@/lib/runtime";
 import { CollectionQueryControls } from "./collection-query-controls";
 import {RuntimeCommandPanel} from "./runtime-command-panel";
@@ -29,8 +30,7 @@ type Props = {
 export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel, modeTone, modeDetail, allowHardware = true,appId,onCommandSaved }: Props) {
   const screens = spec.screens ?? [];
   const [now, setNow] = useState(Date.now());
-  const [calendarHud,setCalendarHud]=useState("");
-  const calendarHudRef=useRef(calendarHud);calendarHudRef.current=calendarHud;
+  const presentation=useHudPresentation(appId);
   const [, redraw] = useState(0);
   const drafts = useRef<HudDrafts>({});
   const specRef = useRef(spec); specRef.current=spec;
@@ -58,15 +58,10 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
   });
   const controller=controllerRef.current;
   const hud=controller.view();
-  useEffect(()=>{setCalendarHud("");},[hud.screenId]);
+  useEffect(()=>{presentation.close();},[hud.screenId]);
   const screen = screens.find((s) => s.id === hud.screenId) ?? screens[0];
-  const setScreenId=(id:string)=>{setCalendarHud("");controller.selectScreen(id);};
-  useEffect(()=>{
-    if(!calendarHud)return;
-    const timer=setTimeout(()=>setCalendarHud(""),60000);
-    return()=>clearTimeout(timer);
-  },[calendarHud]);
-  useEffect(()=>{setCalendarHud("");},[appId,spec,modeTone]);
+  const setScreenId=(id:string)=>{presentation.close();controller.selectScreen(id);};
+  useEffect(()=>{presentation.close();},[appId,JSON.stringify(spec),modeTone]);
   const updateDraft=useCallback((id:string,values?:Record<string,unknown>)=>{
     if(values)drafts.current={...drafts.current,[id]:values};else delete drafts.current[id];
     redraw(n=>n+1);
@@ -91,19 +86,17 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
   const [hwState, setHwState] = useState<"idle" | "connecting" | "error">("idle");
   sessionRef.current=session;
   const onGesture = (g: Gesture) => {
-    const dismiss=!!calendarHudRef.current;calendarHudRef.current="";setCalendarHud("");
-    // Dismissing private Calendar text must not accidentally activate the control underneath.
-    // Double press remains OS-owned navigation/mandatory exit confirmation.
-    if(dismiss&&g!=="double")return;
+    // Overlay consumes ordinary gestures only. Double press keeps official host semantics.
+    if(presentation.gesture(g))return;
     void controller.gesture(g);
   };
 
   useEffect(() => {
     if (session && capture?.phase !== "disconnected" && capture?.phase !== "error")
-      session.update(hud.screenId,calendarHud?"Calendar · dismiss with gesture":hud.focusLabel,calendarHud?formatCalendarHud(calendarHud):hud.text,calendarHud?visualFromText(formatCalendarHud(calendarHud)).svg:hud.visual.svg).catch((e) => {
+      session.update(hud.screenId,presentation.view?.actionLabel??hud.focusLabel,presentation.view?.text??hud.text,presentation.visual?.svg??hud.visual.svg).catch((e) => {
         if(sessionRef.current===session)setHwError(e instanceof Error?e.message:"Display update failed");
       });
-  }, [session,hud.screenId,hud.focusLabel,hud.text,hud.visual.key,calendarHud,capture?.phase]);
+  }, [session,hud.screenId,hud.focusLabel,hud.text,hud.visual.key,presentation.visual?.key,capture?.phase]);
   // A true definition change invalidates the native layout/session. Ordinary
   // server record responses must not disconnect a working SDK subscription.
   const definitionKey=JSON.stringify(spec);
@@ -124,10 +117,11 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
     setHwError(null);
     try {
       const s = await connectWithTimeout(spec, () => recordsRef.current, onGesture,20000,
-        {signal:cancel.signal,trace:trace.add,onMenuItem:itemID=>{controller.menuItem(itemID);},onDiagnostic:d=>{
+        {signal:cancel.signal,trace:trace.add,onMenuItem:itemID=>{presentation.close();controller.menuItem(itemID);},onDiagnostic:d=>{
           if(connectionId.current!==attempt)return;
           setCapture(d);
           if(d.phase==="disconnected"){
+            presentation.close();
             controller.suspend();
             setHwError("Native session ended. Reconnect; if the host closed the app, reopen it first.");
           }
@@ -144,7 +138,7 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
     }
   }
 
-  const hudText=calendarHud?formatCalendarHud(calendarHud):hud.text;
+  const hudText=presentation.view?.text??hud.text;
   const warnings=activeWarnings(spec as never,records,now);
   const blocks = useMemo(() => (screen?.blocks ?? []).filter((b) => visible(b, records)), [screen, records]);
 
@@ -157,9 +151,20 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
   return (
     <div className="grid min-w-0 grid-cols-1 gap-6 [overflow-wrap:anywhere]">
       <div className="min-w-0">
-        <HudPreview text={hudText} visual={calendarHud?visualFromText(hudText):hud.visual} caption={`Running · ${screen?.title ?? ""}`} />
+        <HudPreview text={hudText} visual={presentation.visual??hud.visual} caption={`Running · ${screen?.title ?? ""}`} />
+        {presentation.active?<div className="my-3 flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={()=>presentation.gesture("up")}>Previous</Button>
+          <Button variant="outline" size="sm" disabled={presentation.busy} onClick={()=>presentation.gesture("click")}>{presentation.busy?"Loading authorized agenda…":presentation.view?.actionLabel}</Button>
+          <Button variant="outline" size="sm" onClick={()=>presentation.gesture("down")}>Next</Button>
+          <Button variant="ghost" size="sm" onClick={presentation.close}>Close view</Button>
+          {presentation.error&&<p role="alert" className="w-full text-sm text-destructive">{presentation.error}</p>}
+          <p className="w-full text-xs text-muted-foreground">Up/down selects; click opens full details. Idle privacy timeout: 60 seconds. Double press retains host back/exit.</p>
+        </div>:<Button className="my-3" variant="outline" size="sm" onClick={()=>{
+          const model=presentationForScreen(rs(spec),records,hud.screenId,Date.now());
+          if(model)presentation.show(model);
+        }} disabled={!!pendingBlock||hud.busy||!presentationForScreen(rs(spec),records,hud.screenId,now)}>Explore this screen’s data</Button>}
         {appId&&onCommandSaved&&<RuntimeCommandPanel appId={appId} screenId={hud.screenId}
-          disabled={modeTone!=="server"||!!pendingBlock||hud.busy} onSaved={onCommandSaved} onNavigate={setScreenId} onCalendarHud={setCalendarHud}
+          disabled={modeTone!=="server"||!!pendingBlock||hud.busy} onSaved={onCommandSaved} onNavigate={setScreenId} onCalendarHud={presentation.show}
           beforeRecording={source=>{
             // A dictation startup page must not compete with the runtime capture owner.
             if(source!=="browser"&&sessionRef.current){sessionRef.current.disconnect();sessionRef.current=null;setSession(null);controller.suspend();
@@ -189,7 +194,7 @@ export function RuntimePlayer({ spec, records, onAction, pendingBlock, modeLabel
                   <Button size="sm" variant="outline" disabled={hud.busy} onClick={() => {
                     setHwError(null);void session.register().catch(e=>setHwError(e instanceof Error?e.message:"Input registration failed."));
                   }} data-testid="button-register-input">Re-register input</Button>
-                  <Button size="sm" variant="outline" disabled={hud.busy} onClick={() => { session.disconnect(); setSession(null); }} data-testid="button-disconnect-glasses"><Unplug className="mr-1.5 h-3.5 w-3.5" />Disconnect</Button>
+                  <Button size="sm" variant="outline" disabled={hud.busy} onClick={() => { presentation.close();session.disconnect(); setSession(null); }} data-testid="button-disconnect-glasses"><Unplug className="mr-1.5 h-3.5 w-3.5" />Disconnect</Button>
                 </>
               ) : (
                 <Button size="sm" variant="outline" disabled={!bridgeAvailable || hwState === "connecting" || hud.busy} onClick={connect} data-testid="button-connect-glasses">

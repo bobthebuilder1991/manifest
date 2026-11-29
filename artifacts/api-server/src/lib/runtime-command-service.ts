@@ -8,6 +8,7 @@ import {logger} from "./logger";
 import {calendarOwnerLock} from "./calendar-service";
 import {calendarTools} from "./calendar-tools";
 import {calendarStepDetails,validTimeZone} from "@workspace/manifest-runtime";
+import type { CalendarPresentation } from "@workspace/api-zod";
 
 type CalendarContext={configured:boolean;connected:boolean;grants:string[];timeZone?:string};
 
@@ -142,17 +143,24 @@ export async function executeOwnedRuntime(owner:string,id:string,token:string,co
       entry.externalConsumed=true;
       await tx.update(manifestApps).set({records:app.records}).where(eq(manifestApps.id,id));
       const summaries:string[]=[];
+      let calendarPresentation:CalendarPresentation|undefined;
       let created=false;
       let nextRecords=app.records,readIndex=0;
       for(const step of validated.plan.steps){
         if(step.kind==="calendarCreate"){
           if(!entry.calendarConfirmation)throw new HttpError(409,"Calendar confirmation is missing. Review again.");
           const result=await tools.confirm(tx,owner,id,entry.calendarConfirmation);
+          if(result.event)calendarPresentation={kind:"eventCreated",events:[result.event],timeZone:step.timeZone,verifiedSaved:true};
           summaries.push(`${result.message} ${result.event?.summary??step.summary}. ${step.startLocal.replace("T"," ")} to ${step.endLocal.replace("T"," ")} (${step.timeZone}). Primary Google Calendar.`);
           created=true;
         }else if(step.kind==="calendarRead"){
           try{
             const result=await tools.read(tx,owner,id,step);
+            if(calendarPresentation?.kind!=="eventCreated")calendarPresentation={
+              kind:"agenda",events:[...(calendarPresentation?.events??[]),...result.events],timeZone:step.timeZone,
+              timeMin:step.timeMin,timeMax:step.timeMax,...(step.query?{query:step.query}:{}),
+              ...(result.nextPageToken?{nextPageToken:result.nextPageToken}:{}),
+            };
             const fmt=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)?`${value} (all day)`
               :new Date(value).toLocaleString("en-US",{timeZone:step.timeZone,dateStyle:"medium",timeStyle:"short"});
             summaries.push(result.events.length
@@ -168,7 +176,7 @@ export async function executeOwnedRuntime(owner:string,id:string,token:string,co
         }
       }
       const [updated]=await tx.update(manifestApps).set({records:nextRecords}).where(eq(manifestApps.id,id)).returning();
-      return {app:appView(updated!),message:"Calendar command completed.",querySummaries:summaries.map(s=>s.slice(0,1000)),
+      return {app:appView(updated!),message:"Calendar command completed.",querySummaries:summaries.map(s=>s.slice(0,1000)),calendarPresentation,
         finalScreenId:validated.finalScreenId,navigateToHub:validated.navigateToHub};
     }
     // Only the server-stored plan is trusted; confirmation cannot inject a different action.

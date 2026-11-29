@@ -595,6 +595,38 @@ export interface RuntimeCommandExecutionInput {
   cancelled?: boolean;
 }
 
+export type CalendarPresentationKind = typeof CalendarPresentationKind[keyof typeof CalendarPresentationKind];
+
+
+export const CalendarPresentationKind = {
+  agenda: 'agenda',
+  eventCreated: 'eventCreated',
+} as const;
+
+export interface CalendarEvent {
+  id: string;
+  summary: string;
+  start: string;
+  end: string;
+  htmlLink?: string;
+  allDay?: boolean;
+  status?: string;
+  timeZone?: string;
+  location?: string;
+  description?: string;
+}
+
+export interface CalendarPresentation {
+  kind: CalendarPresentationKind;
+  events: CalendarEvent[];
+  timeZone: string;
+  verifiedSaved?: boolean;
+  nextPageToken?: string;
+  timeMin?: string;
+  timeMax?: string;
+  query?: string;
+}
+
 export interface RuntimeCommandExecutionResult {
   app: ManifestApp;
   /** @maxLength 1000 */
@@ -603,6 +635,7 @@ export interface RuntimeCommandExecutionResult {
   querySummaries: string[];
   finalScreenId: string;
   navigateToHub: boolean;
+  calendarPresentation?: CalendarPresentation;
 }
 
 export interface AppVersion {
@@ -683,14 +716,6 @@ export interface PlatformStatus {
   roadmap: ReleaseCheck[];
 }
 
-export interface CalendarEvent {
-  id: string;
-  summary: string;
-  start: string;
-  end: string;
-  htmlLink?: string;
-}
-
 export interface CalendarEvents {
   source: string;
   events: CalendarEvent[];
@@ -737,5 +762,18 @@ code?: string;
  * @maxLength 256
  */
 error?: string;
+};
+
+export type GetAppCalendarParams = {
+timeMin?: string;
+timeMax?: string;
+/**
+ * @maxLength 2000
+ */
+pageToken?: string;
+/**
+ * @maxLength 150
+ */
+query?: string;
 };
 

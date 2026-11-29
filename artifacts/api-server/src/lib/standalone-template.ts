@@ -1,6 +1,6 @@
 // Trusted source template. AI output is written to definition.json, never interpolated into executable source.
 export const standaloneMain = `
-import {AppSpecSchema,applyAction,getBlockValue,isVisible,renderScreen,initializeRecords,activeWarnings,canUndo,queryCollection,hasPendingTimerEffects,createHudController,createScreenMenu,openCaptureSession,createHudTrace,observeEvenTransport,safeTraceError,timerButtonLabel,validateRuntimeCommandPlan,executeRuntimeCommand,hasEvenHost} from "./runtime";
+import {AppSpecSchema,applyAction,getBlockValue,isVisible,renderScreen,initializeRecords,activeWarnings,canUndo,queryCollection,hasPendingTimerEffects,createHudController,createScreenMenu,openCaptureSession,createHudTrace,observeEvenTransport,safeTraceError,timerButtonLabel,validateRuntimeCommandPlan,executeRuntimeCommand,hasEvenHost,createPresentationController,renderSemanticPresentation,presentationForScreen,decodeEvenGesture} from "./runtime";
 import definition from "../definition.json";
 import manifest from "../app.json";
 import {waitForEvenAppBridge,TextContainerProperty,TextContainerUpgrade,CreateStartUpPageContainer,RebuildPageContainer,MenuContainerProperty,MenuItemProperty} from "@evenrealities/even_hub_sdk";
@@ -34,7 +34,34 @@ document.body.append(traceDetails);trace.subscribe(()=>traceOutput.value=trace.j
 const controller=createHudController({spec:()=>spec,records:()=>records,drafts:()=>drafts,
   clearDraft:id=>delete drafts[id],execute:input=>act(input,true),changed:()=>paint(),exit:()=>pageSession?.exit()??"preview",trace:trace.add});
 const screenMenu=createScreenMenu(spec);
-const gesture=kind=>controller.gesture(kind);
+let presentation=null,presentationOpened=0,presentationTouched=0;
+function closePresentation(){presentation=null;lastText="";void updateHud();}
+function displayFrame(){
+  const frame=controller.view();
+  if(!presentation)return frame;
+  const view=presentation.view();
+  return {...frame,text:view.text,visual:renderSemanticPresentation(view)};
+}
+const gesture=kind=>{
+  if(presentation){
+    presentationTouched=Date.now();
+    const effect=presentation.gesture(kind);
+    if(effect==="hostDouble"){presentation=null;}
+    else{
+      if(effect==="close")presentation=null;
+      if(effect==="viewAgenda"||effect==="loadMore")status.textContent="Live personal Calendar requires the signed-in hosted companion. No event was created.";
+      lastText="";void updateHud();return Promise.resolve();
+    }
+  }
+  return controller.gesture(kind);
+};
+document.body.append(button("Explore this screen's data",()=>{
+  const model=presentationForScreen(spec,records,current().id);
+  if(!model){status.textContent="No structured data is available on this screen.";return;}
+  presentation=createPresentationController(model);presentationOpened=presentationTouched=Date.now();lastText="";void updateHud();
+}),button("Close data view",closePresentation));
+setInterval(()=>{if(presentation&&(Date.now()-presentationTouched>=60000||Date.now()-presentationOpened>=300000))closePresentation();},1000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")closePresentation();});
 // Optional voice service: loopback companion only, disabled until owner configures it.
 const voice=document.createElement("section");
 const voiceTitle=document.createElement("h2");voiceTitle.textContent="Operate this app by typing or recording";
@@ -136,7 +163,7 @@ function act(input,strict=false){
 function button(text,fn){
   const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=()=>Promise.resolve(fn()).catch(e=>{status.textContent=e.message});return b;
 }
-function showScreen(id){controller.selectScreen(id)}
+function showScreen(id){presentation=null;controller.selectScreen(id)}
 function paint(){
   root.replaceChildren();
   liveLists=[];
@@ -319,7 +346,7 @@ function createRecordForm(collection,row,action,blockId){
   return form;
 }
 async function updateHud(){
-  const frame=controller.view(),text=frame.text,frameKey=frame.visual.key;
+  const frame=displayFrame(),text=frame.text,frameKey=frame.visual.key;
   hud.innerHTML=frame.visual.svg;
   hud.setAttribute("role","img");hud.setAttribute("aria-label",frame.visual.description);
   hud.style.whiteSpace="normal";hud.style.padding="0";hud.style.lineHeight="0";
@@ -327,7 +354,7 @@ async function updateHud(){
   if(pageSession && frameKey!==lastText){
     const session=pageSession;
     displayUpdates=displayUpdates.catch(()=>{}).then(async()=>{
-      if(pageSession!==session||frameKey===lastText||controller.view().visual.key!==frameKey)return;
+      if(pageSession!==session||frameKey===lastText||displayFrame().visual.key!==frameKey)return;
       trace.add("hud.request",{containerID:2,characters:text.length,result:"pending"});
       await session.update(text,frame.visual.svg);
       trace.add("hud.result",{containerID:2,result:true});
@@ -373,10 +400,15 @@ async function connect(){
           return()=>{off();observer.stop();if(transportObserver===observer)transportObserver=null;trace.add("subscription.sdk",{result:"detached"});};
         },exit:()=>queueHudBridge(ready,()=>ready.shutDownPageContainer(1)),
       },
-      onEvent:event=>{controller.event(event).catch(err=>status.textContent=err.message);},
+      onEvent:event=>{
+        if(event?.menuItemClickEvent)presentation=null;
+        const input=decodeEvenGesture(event);
+        (presentation&&input?gesture(input):controller.event(event)).catch(err=>status.textContent=err.message);
+      },
       onDiagnostic:d=>{
         if(attempt!==connectionAttempt)return;
         if(d.phase==="disconnected"){
+          presentation=null;
           if(pageSession===session)pageSession=null;
           controller.suspend();
           status.textContent="Native session ended. Reconnect; reopen the app if the host closed it. Saved data is retained.";

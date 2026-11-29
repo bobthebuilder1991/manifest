@@ -5,7 +5,7 @@ import {fileURLToPath} from "node:url";
 import {join} from "node:path";
 import {build} from "esbuild";
 import sharp from "sharp";
-import {AppSpecSchema,buildHudVisual,initializeRecords,hudTargets} from "../../lib/manifest-runtime/src/index.ts";
+import {AppSpecSchema,buildHudVisual,initializeRecords,hudTargets,createPresentationController,renderSemanticPresentation} from "../../lib/manifest-runtime/src/index.ts";
 const root=fileURLToPath(new URL("../../",import.meta.url)),directory=join(root,"generated-artifacts/hud-review");
 const base={schemaVersion:2,name:"Visual fixture",description:"Synthetic QA only",category:"Utilities",permissions:[]};
 const measures=AppSpecSchema.parse({...base,screens:[{id:"overview",title:"Live measurements",blocks:[
@@ -34,6 +34,33 @@ const scenes=[
   {name:"Aligned collection rows",...scene(supplies,supplyRecords,"list")},
   {name:"Warning, controls and actual values",...scene(measures,initializeRecords(measures,{}),"overview",{notice:"Review limit reached. Check companion."})},
 ];
+const sampleEvents=[
+  {id:"fixture-all-day",title:"All-day planning fixture",start:"2026-11-30",end:"2026-12-01",allDay:true,status:"confirmed"},
+  {id:"fixture-session",title:"Sustainable materials review",start:"2026-11-30T15:00:00Z",end:"2026-11-30T15:15:00Z",status:"confirmed"},
+  {id:"fixture-next",title:"Workshop preparation",start:"2026-11-30T17:30:00Z",end:"2026-11-30T18:30:00Z",status:"tentative"},
+];
+const agenda=createPresentationController({kind:"agenda",title:"Calendar",source:"Google Calendar",timeZone:"America/New_York",events:sampleEvents});
+agenda.gesture("down");
+scenes.unshift({name:"Synthetic interactive agenda · three real-shaped fixtures",...renderSemanticPresentation(agenda.view())});
+scenes.splice(1,0,{name:"Synthetic saved confirmation · not a real Google write",...renderSemanticPresentation(createPresentationController({
+  kind:"confirmation",title:"Meeting scheduled",timeZone:"America/New_York",events:[sampleEvents[1]],verifiedSaved:true,
+}).view())});
+const detail=createPresentationController({kind:"agenda",title:"Long-title fixture",timeZone:"UTC",events:[
+  {...sampleEvents[1],title:"A deliberately long unfamiliar research session title demonstrating that every character is accessible by opening details and moving between pages."},
+]});detail.gesture("click");
+scenes.splice(2,0,{name:"Full details · use up/down for additional pages",...renderSemanticPresentation(detail.view())});
+scenes.splice(3,0,{name:"Zero-event agenda · no fabricated items",...renderSemanticPresentation(createPresentationController({kind:"agenda",title:"Calendar",events:[],timeZone:"UTC"}).view())});
+const many=createPresentationController({kind:"agenda",title:"Many-event fixture",timeZone:"America/New_York",nextPageToken:"fixture-page",
+  events:Array.from({length:67},(_,i)=>({id:"many-"+i,title:"Structured fixture "+(i+1),start:new Date(Date.UTC(2026,10,30,13,i*15)).toISOString()})),
+});for(let i=0;i<40;i++)many.gesture("down");
+scenes.splice(2,0,{name:"67-event agenda · selected event remains in bounds",...renderSemanticPresentation(many.view())});
+scenes.push({name:"Generic profile fixture",...renderSemanticPresentation(createPresentationController({kind:"profile",title:"Research contact",
+  items:[{id:"contact-fixture",title:"Fictional contact",fields:[{label:"Organization",value:"Example laboratory"},{label:"Role",value:"Research coordinator"}]}],
+  fields:[{label:"Organization",value:"Example laboratory"},{label:"Role",value:"Research coordinator"}],
+}).view())});
+scenes.push({name:"Actual proportional same-unit fixture values",...renderSemanticPresentation(createPresentationController({kind:"analytics",title:"Measured output",
+  metrics:[{label:"Station one",value:64,unit:"units"},{label:"Station two",value:44,unit:"units"},{label:"Station three",value:20,unit:"units"}],
+}).view())});
 await mkdir(directory,{recursive:true});
 for(let i=0;i<scenes.length;i++)await sharp(Buffer.from(scenes[i].svg)).png().toFile(join(directory,`layout-${i+1}.png`));
 const raster=await build({entryPoints:[join(root,"artifacts/manifest/src/lib/hud-raster.ts")],bundle:true,write:false,format:"esm",platform:"browser"});

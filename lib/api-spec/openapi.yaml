@@ -311,6 +311,11 @@ paths:
       - { name: id, in: path, required: true, schema: { type: string } }
     get:
       operationId: getAppCalendar
+      parameters:
+        - { name: timeMin, in: query, schema: { type: string, format: date-time } }
+        - { name: timeMax, in: query, schema: { type: string, format: date-time } }
+        - { name: pageToken, in: query, schema: { type: string, maxLength: 2000 } }
+        - { name: query, in: query, schema: { type: string, maxLength: 150 } }
       responses:
         "200":
           description: Live events from the signed-in owner's personal connection and granted app
@@ -655,6 +660,7 @@ components:
         querySummaries: { type: array, items: { type: string, maxLength: 1000 } }
         finalScreenId: { type: string }
         navigateToHub: { type: boolean }
+        calendarPresentation: { $ref: "#/components/schemas/CalendarPresentation" }
     AppVersion:
       type: object
       required: [version, note, createdAt]
@@ -749,6 +755,23 @@ components:
         start: { type: string }
         end: { type: string }
         htmlLink: { type: string }
+        allDay: { type: boolean }
+        status: { type: string }
+        timeZone: { type: string }
+        location: { type: string }
+        description: { type: string }
+    CalendarPresentation:
+      type: object
+      required: [kind, events, timeZone]
+      properties:
+        kind: { type: string, enum: [agenda, eventCreated] }
+        events: { type: array, items: { $ref: "#/components/schemas/CalendarEvent" } }
+        timeZone: { type: string }
+        verifiedSaved: { type: boolean }
+        nextPageToken: { type: string }
+        timeMin: { type: string }
+        timeMax: { type: string }
+        query: { type: string }
     CalendarWriteInput:
       type: object
       properties:

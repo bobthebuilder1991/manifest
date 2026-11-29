@@ -87,6 +87,7 @@ pnpm --filter @workspace/api-server test
 pnpm --filter @workspace/api-server run test:beta
 pnpm --filter @workspace/api-server run test:hud
 node artifacts/api-server/calendar-command-ui-test.mjs
+node artifacts/api-server/semantic-hud-ui-test.mjs
 PORT=5000 BASE_PATH=/ pnpm run build
 ```
 
@@ -118,8 +119,8 @@ device verification, beta testing or public approval.
 
 ## Evidence and limitations
 
-- See `docs/HUD-VISUAL-RENDERING.md` for the 119 runtime + 9 SDK/export +
-  4 Calendar UI tests recorded for the cosmetic polish, and their boundaries.
+- See `docs/SEMANTIC-HUD-AGENDA.md` for current interactive agenda behavior,
+  the 180-pass verification report, and native/standalone boundaries.
 - Windows image HUD, live timer updates and prior manual functions were confirmed
   by the owner. Latest cosmetic polish needs a separate native visual retest.
 - No physical G2/R1 test is claimed. Local Replit graphical simulator limitations

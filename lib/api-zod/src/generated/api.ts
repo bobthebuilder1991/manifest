@@ -2076,7 +2076,28 @@ export const ExecuteHostedRuntimeCommandResponse = zod.object({
   "message": zod.string().max(executeHostedRuntimeCommandResponseMessageMax),
   "querySummaries": zod.array(zod.string().max(executeHostedRuntimeCommandResponseQuerySummariesItemMax)),
   "finalScreenId": zod.string(),
-  "navigateToHub": zod.boolean()
+  "navigateToHub": zod.boolean(),
+  "calendarPresentation": zod.object({
+  "kind": zod.enum(['agenda', 'eventCreated']),
+  "events": zod.array(zod.object({
+  "id": zod.string(),
+  "summary": zod.string(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "htmlLink": zod.string().optional(),
+  "allDay": zod.boolean().optional(),
+  "status": zod.string().optional(),
+  "timeZone": zod.string().optional(),
+  "location": zod.string().optional(),
+  "description": zod.string().optional()
+})),
+  "timeZone": zod.string(),
+  "verifiedSaved": zod.boolean().optional(),
+  "nextPageToken": zod.string().optional(),
+  "timeMin": zod.string().optional(),
+  "timeMax": zod.string().optional(),
+  "query": zod.string().optional()
+}).optional()
 })
 
 
@@ -2505,6 +2526,19 @@ export const GetAppCalendarParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const getAppCalendarQueryPageTokenMax = 2000;
+
+export const getAppCalendarQueryQueryMax = 150;
+
+
+
+export const GetAppCalendarQueryParams = zod.object({
+  "timeMin": zod.date().optional(),
+  "timeMax": zod.date().optional(),
+  "pageToken": zod.coerce.string().max(getAppCalendarQueryPageTokenMax).optional(),
+  "query": zod.coerce.string().max(getAppCalendarQueryQueryMax).optional()
+})
+
 export const GetAppCalendarResponse = zod.object({
   "source": zod.string(),
   "events": zod.array(zod.object({
@@ -2512,7 +2546,12 @@ export const GetAppCalendarResponse = zod.object({
   "summary": zod.string(),
   "start": zod.string(),
   "end": zod.string(),
-  "htmlLink": zod.string().optional()
+  "htmlLink": zod.string().optional(),
+  "allDay": zod.boolean().optional(),
+  "status": zod.string().optional(),
+  "timeZone": zod.string().optional(),
+  "location": zod.string().optional(),
+  "description": zod.string().optional()
 })),
   "nextPageToken": zod.string().optional()
 })
@@ -2542,7 +2581,12 @@ export const CreateCalendarEventResponse = zod.object({
   "summary": zod.string(),
   "start": zod.string(),
   "end": zod.string(),
-  "htmlLink": zod.string().optional()
+  "htmlLink": zod.string().optional(),
+  "allDay": zod.boolean().optional(),
+  "status": zod.string().optional(),
+  "timeZone": zod.string().optional(),
+  "location": zod.string().optional(),
+  "description": zod.string().optional()
 }).optional()
 })
 

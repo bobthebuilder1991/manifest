@@ -153,6 +153,15 @@ test("signed-in conversational Calendar works for a novel legacy app without cha
     const output=results.find(r=>r.status===200)!;
     assert.match(output.data.querySummaries[0],/Event created/);
     assert.match(output.data.querySummaries[1],/all day/);
+    assert.equal(output.data.calendarPresentation.kind,"eventCreated");
+    assert.equal(output.data.calendarPresentation.verifiedSaved,true);
+    assert.equal(output.data.calendarPresentation.events[0].summary,"Manifest Demo Test");
+    assert.equal(output.data.calendarPresentation.timeZone,"America/New_York");
+    assert.ok(!JSON.stringify(output.data.calendarPresentation).includes("access-calendar-command"));
+    const read=await h.http(owner,`/apps/${app.id}/calendar?timeMin=2026-11-30T00%3A00%3A00Z&timeMax=2026-12-02T00%3A00%3A00Z&pageToken=page-fixture`);
+    assert.equal(read.status,200);assert.equal(read.data.events[0].allDay,true);
+    assert.equal((await h.http(h.users[1]!,`/apps/${app.id}/calendar`)).status,404);
+    assert.equal((await h.http(owner,`/apps/${app.id}/calendar?timeMin=invalid`)).status,400);
     assert.deepEqual(output.data.app.spec,JSON.parse(original));
     assert.equal(output.data.app.records.note,app.records.note);
     assert.equal((await h.http(h.users[1]!,`${base}/plan`,"POST",input)).status,404);

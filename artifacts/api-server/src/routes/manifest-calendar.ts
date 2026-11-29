@@ -6,6 +6,7 @@ import { identity, routeId } from "../lib/manifest-identity";
 import { opaque } from "../lib/calendar-policy";
 import { calendarOwnerLock, personalCalendar } from "../lib/calendar-service";
 import {createCalendarTools} from "../lib/calendar-tools";
+import {HttpError} from "../lib/manifest-service";
 
 export function createCalendarRouter(service = personalCalendar): IRouter {
   const router: IRouter = Router();
@@ -42,9 +43,17 @@ export function createCalendarRouter(service = personalCalendar): IRouter {
   router.get("/apps/:id/calendar", async (req, res) => {
     const owner = identity(req);
     const output = await calendarOwnerLock(owner, async tx => {
-      const page = z.string().max(2000).optional().parse(req.query.pageToken);
-      return tools.read(tx,owner,routeId(req),{timeMin:new Date().toISOString(),
-        timeMax:new Date(Date.now()+7*86400000).toISOString(),pageToken:page});
+      const query = z.object({
+        timeMin:z.string().datetime({offset:true}).optional(),
+        timeMax:z.string().datetime({offset:true}).optional(),
+        pageToken:z.string().max(2000).optional(),
+        query:z.string().max(150).optional(),
+      }).parse(req.query);
+      const timeMin=query.timeMin??new Date().toISOString();
+      const timeMax=query.timeMax??new Date(Date.parse(timeMin)+7*86400000).toISOString();
+      const span=Date.parse(timeMax)-Date.parse(timeMin);
+      if(span<=0)throw new HttpError(400,"Calendar end must be after start.");
+      return tools.read(tx,owner,routeId(req),{timeMin,timeMax,pageToken:query.pageToken,query:query.query});
     });
     res.json(output);
   });

@@ -14,7 +14,9 @@ const mocks={
     }});
     export const useExecuteHostedRuntimeCommand=()=>({isPending:false,mutateAsync:async input=>{
       globalThis.qa.executions.push(input);return {app:{id:"qa"},finalScreenId:"home",navigateToHub:false,
-        querySummaries:input.data.cancelled?[]:["Event created in Google Calendar."],message:"Complete"};
+        querySummaries:input.data.cancelled?[]:["Event created in Google Calendar."],message:"Complete",
+        ...(!input.data.cancelled?{calendarPresentation:{kind:"eventCreated",timeZone:"America/New_York",verifiedSaved:true,
+          events:[{id:"event-fixture",summary:"Manifest Demo Test",start:"2026-11-30T15:00:00Z",end:"2026-11-30T15:15:00Z"}]}}:{})};
     }});
   `,
   "@tanstack/react-query":`export const useQueryClient=()=>({invalidateQueries:async input=>{globalThis.qa.invalidations.push(input);}});`,
@@ -61,7 +63,10 @@ test("Calendar review shows exact details, connected status, explicit confirmati
       assert.equal(qa.invalidations.length,2);assert.match(target.textContent,/Event created/);
       assert.equal(hud.filter(Boolean).length,0);
       await act(async()=>target.querySelector('[data-testid="show-calendar-hud"]').click());
-      assert.deepEqual(hud.filter(Boolean),["Event created in Google Calendar."]);
+      assert.equal(hud.filter(Boolean).length,1);
+      assert.equal(hud.filter(Boolean)[0].kind,"confirmation");
+      assert.equal(hud.filter(Boolean)[0].verifiedSaved,true);
+      assert.equal(hud.filter(Boolean)[0].events[0].id,"event-fixture");
       await act(async()=>root.unmount());
     });
     await t.test("Cancel consumes server plan with confirmed false, never starts a write or shares data on HUD",async()=>{

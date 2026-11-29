@@ -23,7 +23,7 @@ export function CalendarPanel({ app }: { app: ManifestApp }) {
   const qc = useQueryClient();
   const canRead = granted.includes("calendar.read");
   const canWrite = granted.includes("calendar.write");
-  const cal = useGetAppCalendar(app.id, { query: { enabled: fetchOn && canRead && connected, queryKey: [...getGetAppCalendarQueryKey(app.id), connection.data?.connectionId], retry: false } });
+  const cal = useGetAppCalendar(app.id, undefined, { query: { enabled: fetchOn && canRead && connected, queryKey: [...getGetAppCalendarQueryKey(app.id), connection.data?.connectionId], retry: false } });
 
   const [summary, setSummary] = useState("");
   const [start, setStart] = useState("");

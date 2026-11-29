@@ -41,7 +41,7 @@ def main():
         shutil.rmtree(TREE)
     TREE.mkdir()
     names = subprocess.check_output(
-        ["git", "ls-files", "-z"], cwd=ROOT
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=ROOT
     ).decode().split("\0")
     # Include this reproducible exporter when run before its first commit.
     names.extend([
@@ -96,6 +96,7 @@ RUN_LIVE_AUDIO_TEST=0
     changes = subprocess.check_output(
         ["git", "status", "--porcelain"], cwd=ROOT, text=True
     ).splitlines()
+    changes = [line for line in changes if allowed(line[3:].split(" -> ")[-1])]
     (TREE / "SOURCE-SNAPSHOT.json").write_text(json.dumps({
         "workspaceBaseCommit": base,
         "workingTreeChanges": changes,

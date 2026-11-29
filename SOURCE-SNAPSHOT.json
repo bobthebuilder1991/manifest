@@ -1,12 +1,7 @@
 {
-  "workspaceBaseCommit": "667cf4f3e3006f2db8e98e61118137f284f917db",
-  "workingTreeChanges": [
-    " M README.md",
-    "?? docs/SOURCE-DELIVERY-VERIFICATION.md",
-    "?? docs/SOURCE-SETUP.md",
-    "?? scripts/prepare-submission-source.py"
-  ],
-  "sourceFilesCopied": 388,
+  "workspaceBaseCommit": "68d5513774a29951be08ba09e9e039bc223b7108",
+  "workingTreeChanges": [],
+  "sourceFilesCopied": 399,
   "gitHistoryIncluded": false,
   "privateUserDataIncluded": false,
   "note": "Source-only snapshot with placeholder .env.example and hardened public ignore rules."

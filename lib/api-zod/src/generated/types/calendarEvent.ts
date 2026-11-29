@@ -12,4 +12,9 @@ export interface CalendarEvent {
   start: string;
   end: string;
   htmlLink?: string;
+  allDay?: boolean;
+  status?: string;
+  timeZone?: string;
+  location?: string;
+  description?: string;
 }

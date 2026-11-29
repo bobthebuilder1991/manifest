@@ -40,18 +40,20 @@ secondary Calendar selection. App Undo cannot undo a Google Calendar event.
 
 ## HUD privacy
 
-Calendar results are ephemeral companion state, not copied into app records.
-They are not displayed on glasses automatically. After an explicit read/create
-result, **Show Calendar result on glasses** is a separate opt-in. The shared
-text formatter bounds output to nine lines of at most 44 characters and discloses
-omitted content. Results clear after 60 seconds, navigation, a new command, or a
-reported disconnection. The first ordinary gesture dismisses the overlay without
-activating the control underneath. OS double-press behavior is preserved.
+Calendar results remain ephemeral and opt-in, never copied into app records.
+**Show Calendar result on glasses** now opens a typed, interactive agenda or a
+verified creation confirmation. Up/down selects, click opens complete paginated
+details, and an explicit Close returns to the unchanged app. Inactivity clears
+after 60 seconds; active navigation renews idle time within a five-minute cap.
+OS double-press behavior remains preserved. See
+`docs/SEMANTIC-HUD-AGENDA.md` for the current implementation and fresh evidence.
 
-The overlay uses the existing official SDK text-container update path. This
-specific Calendar overlay has not been observed in the official simulator or on
-physical glasses. Standalone Calendar authorization remains unsupported; exports
-explicitly reject Calendar commands rather than silently skipping them.
+The current overlay uses the existing official SDK image path with paginated
+native-text fallback. The owner observed the older cramped text overlay; the new
+agenda/confirmation still requires native retesting. Standalone Calendar
+authorization remains unsupported; exports explicitly reject Calendar commands
+rather than silently skipping them. The verification below is the earlier
+baseline, superseded for the HUD by the linked semantic-HUD report.
 
 ## Verification recorded for this change
 

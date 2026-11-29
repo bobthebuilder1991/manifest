@@ -9,5 +9,5 @@
     "rootDir": "src",
     "types": ["node"]
   },
-  "include": ["src/index.ts", "src/collection-query.ts", "src/hud-interaction.ts", "src/even-capture.ts", "src/hud-menu.ts", "src/hud-trace.ts", "src/runtime-command.ts", "src/runtime-answers.ts", "src/even-host.ts", "src/calendar-intent.ts", "src/hud-visual.ts"]
+  "include": ["src/index.ts", "src/collection-query.ts", "src/hud-interaction.ts", "src/even-capture.ts", "src/hud-menu.ts", "src/hud-trace.ts", "src/runtime-command.ts", "src/runtime-answers.ts", "src/even-host.ts", "src/calendar-intent.ts", "src/hud-visual.ts", "src/semantic-presentation.ts", "src/semantic-visual.ts", "src/semantic-adapter.ts"]
 }

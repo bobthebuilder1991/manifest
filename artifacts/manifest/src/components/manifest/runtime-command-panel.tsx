@@ -2,6 +2,7 @@ import {useEffect,useState,useRef} from "react";
 import {useLocation} from "wouter";
 import {usePlanHostedRuntimeCommand,useExecuteHostedRuntimeCommand,useGetCalendarConnection,getGetAppCalendarQueryKey,getGetCalendarConnectionQueryKey,type ManifestApp,type RuntimeCommandPlan,type ChatMessage} from "@workspace/api-client-react";
 import {useQueryClient} from "@tanstack/react-query";
+import {calendarPresentationModel,type SemanticPresentation} from "@workspace/manifest-runtime";
 import {VoicePrompt} from "./voice-prompt";
 import {Button} from "@/components/ui/button";
 import {errMsg} from "@/lib/api";
@@ -9,23 +10,23 @@ import {errMsg} from "@/lib/api";
 export function RuntimeCommandPanel({appId,screenId,disabled,onSaved,onNavigate,beforeRecording,onCalendarHud}:{
   appId:string;screenId:string;disabled:boolean;onSaved:(app:ManifestApp)=>void;onNavigate:(id:string)=>void;
   beforeRecording?:(source:import("@/lib/dictation-audio").AudioSource)=>void;
-  onCalendarHud?:(text:string)=>void;
+  onCalendarHud?:(presentation:SemanticPresentation|null)=>void;
 }){
   const [text,setText]=useState(""),[thread,setThread]=useState<ChatMessage[]>([]);
   const [review,setReview]=useState<RuntimeCommandPlan|null>(null);
   const [message,setMessage]=useState(""),[error,setError]=useState("");
-  const [calendarResult,setCalendarResult]=useState("");
+  const [calendarResult,setCalendarResult]=useState<SemanticPresentation|null>(null);
   const qc=useQueryClient();
   const calendar=useGetCalendarConnection({query:{retry:false,refetchInterval:15000}});
   const plan=usePlanHostedRuntimeCommand(),execute=useExecuteHostedRuntimeCommand();
   const executing=useRef(false);
   const [,navigate]=useLocation();
-  useEffect(()=>{setReview(null);setThread([]);setMessage("");setError("");setCalendarResult("");onCalendarHud?.("");},[appId]);
+  useEffect(()=>{setReview(null);setThread([]);setMessage("");setError("");setCalendarResult(null);onCalendarHud?.(null);},[appId]);
   useEffect(()=>{
-    if(calendar.data&&!calendar.data.connected){setCalendarResult("");onCalendarHud?.("");}
+    if(calendar.data&&!calendar.data.connected){setCalendarResult(null);onCalendarHud?.(null);}
   },[calendar.data?.connected]);
   async function submit(){
-    setError("");setMessage("");setReview(null);setCalendarResult("");onCalendarHud?.("");
+    setError("");setMessage("");setReview(null);setCalendarResult(null);onCalendarHud?.(null);
     const command=text.trim();
     try{
       const result=await plan.mutateAsync({id:appId,data:{command,activeScreenId:screenId,messages:thread,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone}});
@@ -43,7 +44,7 @@ export function RuntimeCommandPanel({appId,screenId,disabled,onSaved,onNavigate,
       const result=await execute.mutateAsync({id:appId,data:{planToken:review.planToken,confirmed:true}});
       onSaved(result.app);onNavigate(result.finalScreenId);
       if(review.steps.some(s=>s.kind==="calendarCreate"||s.kind==="calendarRead")){
-        setCalendarResult(result.querySummaries.join("\n\n"));
+        setCalendarResult(result.calendarPresentation?calendarPresentationModel(result.calendarPresentation):null);
         void qc.invalidateQueries({queryKey:getGetAppCalendarQueryKey(appId)});
         void qc.invalidateQueries({queryKey:getGetCalendarConnectionQueryKey()});
       }
@@ -87,9 +88,9 @@ export function RuntimeCommandPanel({appId,screenId,disabled,onSaved,onNavigate,
         <Button variant="outline" disabled={execute.isPending} onClick={()=>void cancel()}>Cancel</Button></div>
     </div>}
     {calendarResult&&onCalendarHud&&<div className="text-xs">
-      <p>Calendar results stay off your glasses unless you choose to display them. Display clears after 60 seconds or when navigating.</p>
+      <p>Calendar results stay private until you choose to display them. Up/down selects events; click opens full details. Clears after 60 seconds idle or five minutes total.</p>
       <Button variant="outline" size="sm" onClick={()=>onCalendarHud(calendarResult)} data-testid="show-calendar-hud">Show Calendar result on glasses</Button>
-      <Button variant="ghost" size="sm" onClick={()=>onCalendarHud("")}>Hide Calendar result</Button>
+      <Button variant="ghost" size="sm" onClick={()=>onCalendarHud(null)}>Hide Calendar result</Button>
     </div>}
     {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
   </section>;
