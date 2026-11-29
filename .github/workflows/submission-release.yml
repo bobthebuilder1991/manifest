@@ -38,7 +38,9 @@ jobs:
           pnpm --filter @workspace/api-server test:hub
           node artifacts/api-server/connected-calendar-ui-test.mjs
           node artifacts/api-server/calendar-command-ui-test.mjs
-          pnpm --filter @workspace/api-server test:hud
+          # SDK/export fixtures import the database startup guard but never query
+          # a database. Port 1 is deliberately non-routable; no real credentials.
+          DATABASE_URL=postgresql://127.0.0.1:1/manifest_fixture pnpm --filter @workspace/api-server test:hud
       - name: Build public package and exact sanitized source archive
         run: |
           node scripts/build-native-hub.mjs
