@@ -1,0 +1,67 @@
+name: Build sanitized submission downloads
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.repository == 'bobthebuilder1991/manifest' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: hackathon-2026-11-29-final
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: '10'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - name: Install locked dependencies without account/provider configuration
+        run: pnpm install --frozen-lockfile
+      - name: Verify archive safety and native production build parity
+        run: |
+          python3 scripts/test_release_source_zip.py
+          node scripts/test-native-hub-build.mjs
+      - name: Build public package and exact sanitized source archive
+        run: |
+          node scripts/build-native-hub.mjs
+          python3 scripts/build_release_source_zip.py . generated-artifacts/submission-release/Manifest-source-code.zip
+          cp generated-artifacts/manifest-native-hub/Manifest-Hub.ehpk generated-artifacts/submission-release/
+          cp generated-artifacts/manifest-native-hub/app.json generated-artifacts/submission-release/
+          cp generated-artifacts/manifest-native-hub/icon.png generated-artifacts/submission-release/
+          cp generated-artifacts/manifest-native-hub/PRIVACY.md generated-artifacts/submission-release/
+          python3 -m zipfile -e generated-artifacts/submission-release/Manifest-source-code.zip "$RUNNER_TEMP/manifest-source-audit"
+      - name: Scan exact source archive and native package inputs
+        run: |
+          curl --fail --location --retry 2 --output "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.26.0/gitleaks_8.26.0_linux_x64.tar.gz
+          echo "32faa8a77f6ce4b483921072ea89f78a794ad1d96471f2ad6e01ad3b0ebafa00  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" dir "$RUNNER_TEMP/manifest-source-audit" --redact=100 --no-banner
+          "$RUNNER_TEMP/gitleaks" dir generated-artifacts/manifest-native-hub --redact=100 --no-banner
+          cd generated-artifacts/submission-release
+          sha256sum Manifest-source-code.zip Manifest-Hub.ehpk app.json icon.png PRIVACY.md > SHA256SUMS.txt
+      - name: Publish only GitHub download assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: bobthebuilder1991/manifest
+        run: |
+          gh release create "$RELEASE_TAG" --draft --target "$GITHUB_SHA" \
+            --title "Manifest hackathon submission — November 29, 2026" \
+            --notes-file docs/SUBMISSION-DOWNLOADS.md \
+            generated-artifacts/submission-release/Manifest-source-code.zip \
+            generated-artifacts/submission-release/Manifest-Hub.ehpk \
+            generated-artifacts/submission-release/SHA256SUMS.txt \
+            generated-artifacts/submission-release/app.json \
+            generated-artifacts/submission-release/icon.png \
+            generated-artifacts/submission-release/PRIVACY.md
+          gh release edit "$RELEASE_TAG" --draft=false

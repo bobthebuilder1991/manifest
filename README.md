@@ -14,7 +14,11 @@ Those are user-confirmed results, not a new agent-run native or hardware test.
 **Even AI differentiator:** Manifest turns an informal request into a persistent,
 editable, validated app for glasses, rather than only answering the request.
 
-The authenticated hosted `/hub` route adds an explicitly consented voice workflow and official Even SDK adapter. It is **not yet an installable Manifest `.ehpk` host app**; this change does not provide the native entrypoint/session bootstrap needed to launch that hosted route inside G2. See [setup, current scope, fixture tests and blockers](docs/GLASSES-FIRST-HUB.md).
+The authenticated hosted `/hub` route remains the companion fallback. The
+installable Hub has its own local entrypoint and owner-approved session pairing;
+it does not depend on signing into Google or Clerk inside the Even WebView.
+See [hosted workflow](docs/GLASSES-FIRST-HUB.md) and
+[native setup and evidence limits](docs/NATIVE-HUB-PAIRING.md).
 
 Manifest is a companion and owner-paired glasses Hub for authoring and operating structured apps intended for Even Realities G2/R1. It uses conversational AI to draft a validated app definition, then exports standalone source and an official Even Hub `.ehpk` package. The runtime executes a constrained schema; it does not execute model-generated code.
 
@@ -24,6 +28,15 @@ restricted cookie-free API. It automatically enters the existing HUD Hub after
 pairing. Official packing and development pairing are verified; **new native
 Windows/physical G2 acceptance is still required**. See [build, secure setup,
 manual republish and exact Windows tests](docs/NATIVE-HUB-PAIRING.md).
+
+## Submission downloads
+
+The [final submission release](https://github.com/bobthebuilder1991/manifest/releases/tag/hackathon-2026-11-29-final)
+provides the sanitized source ZIP, official `Manifest-Hub.ehpk`, app manifest,
+24px icon, privacy notice and SHA-256 checksums. See
+[release contents, reproduction and safety boundaries](docs/SUBMISSION-DOWNLOADS.md).
+These GitHub downloads are separate from production deployment and public Even
+Hub submission. Native hardware acceptance remains unverified.
 
 The current source includes opt-in interactive Calendar agendas, verified saved-event confirmations and shared semantic profile/list/checklist/dashboard/analytics views. Selection and fully paginated details stay separate from app mutations. See [current behavior, tests and native verification boundaries](docs/SEMANTIC-HUD-AGENDA.md).
 

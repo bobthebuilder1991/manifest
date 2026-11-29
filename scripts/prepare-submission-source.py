@@ -15,10 +15,12 @@ TREE = OUT / "manifest"
 def allowed(name):
     path = pathlib.PurePosixPath(name)
     if path.parts[0] not in {
-        "artifacts", "docs", "examples", "lib", "scripts",
+        ".github", "artifacts", "docs", "examples", "lib", "scripts",
         "README.md", "LICENSE", "package.json", "pnpm-lock.yaml",
         "pnpm-workspace.yaml", "tsconfig.json", "tsconfig.base.json", ".gitignore",
     }:
+        return False
+    if path.parts[0] == ".github" and name != ".github/workflows/submission-release.yml":
         return False
     blocked = {
         "node_modules", "dist", ".git", ".agents", ".local", ".cache",
