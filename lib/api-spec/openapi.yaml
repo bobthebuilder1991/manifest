@@ -122,6 +122,21 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/ManifestApp" } }
+  /manifest/hub/plan:
+    post:
+      operationId: planHubCommand
+      tags: [Manifest]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HubRequest" }
+      responses:
+        "200":
+          description: Owner-grounded intent only, no execution
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HubDecision" }
   /manifest/compose:
     post:
       operationId: composeApp
@@ -557,12 +572,31 @@ components:
       required: [role, content]
       properties:
         role: { type: string, enum: [user, assistant] }
-        content: { type: string }
+        content: { type: string, maxLength: 4000 }
+    HubRequest:
+      type: object
+      required: [command]
+      properties:
+        command: { type: string, minLength: 1, maxLength: 6000 }
+        activeAppId: { type: string }
+        pending: { type: string, maxLength: 6000 }
+        messages:
+          type: array
+          maxItems: 8
+          items: { $ref: "#/components/schemas/ChatMessage" }
+    HubDecision:
+      type: object
+      required: [kind, message]
+      properties:
+        kind: { type: string, enum: [create, edit, launch, operate, hub, prepare, confirm, cancel, clarification] }
+        message: { type: string }
+        prompt: { type: string }
+        appId: { type: string }
     ComposeInput:
       type: object
       required: [prompt]
       properties:
-        prompt: { type: string, minLength: 3, maxLength: 6000 }
+        prompt: { type: string, minLength: 1, maxLength: 6000 }
         appId: { type: string }
         messages: { type: array, items: { $ref: "#/components/schemas/ChatMessage" } }
     ComposeResult:

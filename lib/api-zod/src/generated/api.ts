@@ -409,6 +409,8 @@ export const listAppsResponseSpecRulesMax = 32;
 
 export const listAppsResponseSpecMigrationsMax = 12;
 
+export const listAppsResponseConversationItemContentMax = 4000;
+
 
 
 export const ListAppsResponseItem = zod.object({
@@ -541,23 +543,52 @@ export const ListAppsResponseItem = zod.object({
   "permissions": zod.array(zod.string()),
   "conversation": zod.array(zod.object({
   "role": zod.enum(['user', 'assistant']),
-  "content": zod.string()
+  "content": zod.string().max(listAppsResponseConversationItemContentMax)
 }))
 })
 export const ListAppsResponse = zod.array(ListAppsResponseItem)
 
 
-export const composeAppBodyPromptMin = 3;
+export const planHubCommandBodyCommandMax = 6000;
+
+export const planHubCommandBodyPendingMax = 6000;
+
+export const planHubCommandBodyMessagesItemContentMax = 4000;
+
+export const planHubCommandBodyMessagesMax = 8;
+
+
+
+export const PlanHubCommandBody = zod.object({
+  "command": zod.string().min(1).max(planHubCommandBodyCommandMax),
+  "activeAppId": zod.string().optional(),
+  "pending": zod.string().max(planHubCommandBodyPendingMax).optional(),
+  "messages": zod.array(zod.object({
+  "role": zod.enum(['user', 'assistant']),
+  "content": zod.string().max(planHubCommandBodyMessagesItemContentMax)
+})).max(planHubCommandBodyMessagesMax).optional()
+})
+
+export const PlanHubCommandResponse = zod.object({
+  "kind": zod.enum(['create', 'edit', 'launch', 'operate', 'hub', 'prepare', 'confirm', 'cancel', 'clarification']),
+  "message": zod.string(),
+  "prompt": zod.string().optional(),
+  "appId": zod.string().optional()
+})
+
+
 export const composeAppBodyPromptMax = 6000;
+
+export const composeAppBodyMessagesItemContentMax = 4000;
 
 
 
 export const ComposeAppBody = zod.object({
-  "prompt": zod.string().min(composeAppBodyPromptMin).max(composeAppBodyPromptMax),
+  "prompt": zod.string().min(1).max(composeAppBodyPromptMax),
   "appId": zod.string().optional(),
   "messages": zod.array(zod.object({
   "role": zod.enum(['user', 'assistant']),
-  "content": zod.string()
+  "content": zod.string().max(composeAppBodyMessagesItemContentMax)
 })).optional()
 })
 
@@ -606,6 +637,8 @@ export const composeAppResponseAppSpecRulesItemMessageMax = 120;
 export const composeAppResponseAppSpecRulesMax = 32;
 
 export const composeAppResponseAppSpecMigrationsMax = 12;
+
+export const composeAppResponseAppConversationItemContentMax = 4000;
 
 
 
@@ -743,7 +776,7 @@ export const ComposeAppResponse = zod.object({
   "permissions": zod.array(zod.string()),
   "conversation": zod.array(zod.object({
   "role": zod.enum(['user', 'assistant']),
-  "content": zod.string()
+  "content": zod.string().max(composeAppResponseAppConversationItemContentMax)
 }))
 }).optional()
 })
@@ -798,6 +831,8 @@ export const getAppResponseSpecRulesItemMessageMax = 120;
 export const getAppResponseSpecRulesMax = 32;
 
 export const getAppResponseSpecMigrationsMax = 12;
+
+export const getAppResponseConversationItemContentMax = 4000;
 
 
 
@@ -931,7 +966,7 @@ export const GetAppResponse = zod.object({
   "permissions": zod.array(zod.string()),
   "conversation": zod.array(zod.object({
   "role": zod.enum(['user', 'assistant']),
-  "content": zod.string()
+  "content": zod.string().max(getAppResponseConversationItemContentMax)
 }))
 })
 
@@ -990,6 +1025,8 @@ export const updateAppResponseSpecRulesItemMessageMax = 120;
 export const updateAppResponseSpecRulesMax = 32;
 
 export const updateAppResponseSpecMigrationsMax = 12;
+
+export const updateAppResponseConversationItemContentMax = 4000;
 
 
 
@@ -1123,7 +1160,7 @@ export const UpdateAppResponse = zod.object({
   "permissions": zod.array(zod.string()),
   "conversation": zod.array(zod.object({
   "role": zod.enum(['user', 'assistant']),
-  "content": zod.string()
+  "content": zod.string().max(updateAppResponseConversationItemContentMax)
 }))
 })
 
@@ -1184,6 +1221,8 @@ export const duplicateAppResponseSpecRulesItemMessageMax = 120;
 export const duplicateAppResponseSpecRulesMax = 32;
 
 export const duplicateAppResponseSpecMigrationsMax = 12;
+
+export const duplicateAppResponseConversationItemContentMax = 4000;
 
 
 
@@ -1317,7 +1356,7 @@ export const DuplicateAppResponse = zod.object({
   "permissions": zod.array(zod.string()),
   "conversation": zod.array(zod.object({
   "role": zod.enum(['user', 'assistant']),
-  "content": zod.string()
+  "content": zod.string().max(duplicateAppResponseConversationItemContentMax)
 }))
 })
 
@@ -1390,6 +1429,8 @@ export const rollbackAppResponseSpecRulesItemMessageMax = 120;
 export const rollbackAppResponseSpecRulesMax = 32;
 
 export const rollbackAppResponseSpecMigrationsMax = 12;
+
+export const rollbackAppResponseConversationItemContentMax = 4000;
 
 
 
@@ -1523,7 +1564,7 @@ export const RollbackAppResponse = zod.object({
   "permissions": zod.array(zod.string()),
   "conversation": zod.array(zod.object({
   "role": zod.enum(['user', 'assistant']),
-  "content": zod.string()
+  "content": zod.string().max(rollbackAppResponseConversationItemContentMax)
 }))
 })
 
@@ -1621,6 +1662,8 @@ export const runAppActionResponseSpecRulesItemMessageMax = 120;
 export const runAppActionResponseSpecRulesMax = 32;
 
 export const runAppActionResponseSpecMigrationsMax = 12;
+
+export const runAppActionResponseConversationItemContentMax = 4000;
 
 
 
@@ -1754,7 +1797,7 @@ export const RunAppActionResponse = zod.object({
   "permissions": zod.array(zod.string()),
   "conversation": zod.array(zod.object({
   "role": zod.enum(['user', 'assistant']),
-  "content": zod.string()
+  "content": zod.string().max(runAppActionResponseConversationItemContentMax)
 }))
 })
 
@@ -1770,6 +1813,8 @@ export const planHostedRuntimeCommandBodyActiveScreenIdMax = 80;
 
 export const planHostedRuntimeCommandBodyTimeZoneMax = 100;
 
+export const planHostedRuntimeCommandBodyMessagesItemContentMax = 4000;
+
 export const planHostedRuntimeCommandBodyMessagesMax = 8;
 
 
@@ -1780,7 +1825,7 @@ export const PlanHostedRuntimeCommandBody = zod.object({
   "timeZone": zod.string().min(1).max(planHostedRuntimeCommandBodyTimeZoneMax).optional(),
   "messages": zod.array(zod.object({
   "role": zod.enum(['user', 'assistant']),
-  "content": zod.string()
+  "content": zod.string().max(planHostedRuntimeCommandBodyMessagesItemContentMax)
 })).max(planHostedRuntimeCommandBodyMessagesMax).optional()
 })
 
@@ -1933,6 +1978,8 @@ export const executeHostedRuntimeCommandResponseAppSpecRulesMax = 32;
 
 export const executeHostedRuntimeCommandResponseAppSpecMigrationsMax = 12;
 
+export const executeHostedRuntimeCommandResponseAppConversationItemContentMax = 4000;
+
 export const executeHostedRuntimeCommandResponseMessageMax = 1000;
 
 export const executeHostedRuntimeCommandResponseQuerySummariesItemMax = 1000;
@@ -2070,7 +2117,7 @@ export const ExecuteHostedRuntimeCommandResponse = zod.object({
   "permissions": zod.array(zod.string()),
   "conversation": zod.array(zod.object({
   "role": zod.enum(['user', 'assistant']),
-  "content": zod.string()
+  "content": zod.string().max(executeHostedRuntimeCommandResponseAppConversationItemContentMax)
 }))
 }),
   "message": zod.string().max(executeHostedRuntimeCommandResponseMessageMax),
@@ -2385,6 +2432,8 @@ export const remixAppResponseSpecRulesMax = 32;
 
 export const remixAppResponseSpecMigrationsMax = 12;
 
+export const remixAppResponseConversationItemContentMax = 4000;
+
 
 
 export const RemixAppResponse = zod.object({
@@ -2517,7 +2566,7 @@ export const RemixAppResponse = zod.object({
   "permissions": zod.array(zod.string()),
   "conversation": zod.array(zod.object({
   "role": zod.enum(['user', 'assistant']),
-  "content": zod.string()
+  "content": zod.string().max(remixAppResponseConversationItemContentMax)
 }))
 })
 

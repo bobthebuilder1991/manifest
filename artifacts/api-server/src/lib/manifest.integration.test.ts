@@ -11,6 +11,7 @@ import { unzipSync, strFromU8 } from "fflate";
 import { readFile } from "node:fs/promises";
 import "./calendar.integration.test";
 import "./app-transport.integration.test";
+import "./hub-planner.test";
 import {
   appView, buildEditContext, createOwnedApp, editOwnedApp, editPreservationErrors,
   HttpError, loadOwnedEditContext, ownedApp, newVersion, generateApp,
@@ -386,14 +387,20 @@ test("owner-scoped Studio edit upgrades a saved legacy app and reloads canonical
       followupContext=previous;
       return {kind:"app",message:"Updated the app description.",spec:{...legacyUpgradeFixture,description:"Count observations, track people and sessions."},questions:undefined};
     };
-    const followup=await editOwnedApp(owner,app.id,"Clarify that sessions can be timed.",followupGenerator);
+    const clarification=[
+      {role:"assistant" as const,content:"Which sessions should be timed?"},
+      {role:"user" as const,content:"The ones I start in the field."},
+    ];
+    const followup=await editOwnedApp(owner,app.id,"Clarify that sessions can be timed.",followupGenerator,clarification);
     assert.equal(followup.kind,"edited");
     assert.equal(followupContext?.version,2);
     assert.equal(followupContext?.spec.schemaVersion,2);
     assert.ok(followupContext?.conversation.some(message=>message.content==="Add a related people list and a threshold warning."));
+    assert.ok(followupContext?.conversation.some(message=>message.content==="The ones I start in the field."));
     const afterFollowup=await ownedApp(app.id,owner);
     assert.equal(afterFollowup.version,3);
     assert.equal(afterFollowup.records.count,2);
+    assert.ok(afterFollowup.conversation.some(message=>message.content==="The ones I start in the field."));
     assert.deepEqual(AppSpecSchema.parse(afterFollowup.spec).screens[0]?.blocks.slice(0,2).map(block=>block.id),["count","timer"]);
 
     let wrongOwnerGeneratorCalled=false;

@@ -9,7 +9,7 @@ import type { ChatMessage } from './chatMessage.ts';
 
 export interface ComposeInput {
   /**
-     * @minLength 3
+     * @minLength 1
      * @maxLength 6000
      */
   prompt: string;

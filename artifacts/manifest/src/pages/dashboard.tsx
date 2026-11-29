@@ -21,6 +21,7 @@ export default function Dashboard() {
       <PageHeader eyebrow="Dashboard" title={<>{name ? `${name}, what` : "What"} should your glasses <span className="text-accent">do</span> next?</>}>
         Say it or type it. You will see the definition and a running preview before anything goes near your face.
       </PageHeader>
+      <Link href="/hub" className="mb-6 block rounded-xl border border-accent/40 bg-accent/5 p-4 font-semibold" data-testid="link-glasses-hub">Open glasses-first Manifest Hub →</Link>
 
       <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="rise min-w-0"><ComposePanel templates={templates.data} /></div>

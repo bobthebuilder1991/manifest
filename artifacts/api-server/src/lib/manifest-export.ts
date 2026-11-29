@@ -68,6 +68,7 @@ export async function buildRelease(app:ManifestAppRow) {
     "src/semantic-presentation.ts":await readFile(join(root,"lib/manifest-runtime/src/semantic-presentation.ts"),"utf8"),
     "src/semantic-visual.ts":await readFile(join(root,"lib/manifest-runtime/src/semantic-visual.ts"),"utf8"),
     "src/semantic-adapter.ts":(await readFile(join(root,"lib/manifest-runtime/src/semantic-adapter.ts"),"utf8")).replaceAll('"./index.ts"','"./runtime.ts"'),
+    "src/hub-session.ts":await readFile(join(root,"lib/manifest-runtime/src/hub-session.ts"),"utf8"),
     "src/hud-raster.ts":await readFile(join(root,"artifacts/manifest/src/lib/hud-raster.ts"),"utf8"),
     "src/hud-menu.ts":await readFile(join(root,"lib/manifest-runtime/src/hud-menu.ts"),"utf8"),
     "src/runtime-command.ts":(await readFile(join(root,"lib/manifest-runtime/src/runtime-command.ts"),"utf8")).replaceAll('"./index.ts"','"./runtime.ts"'),

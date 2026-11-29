@@ -19,6 +19,8 @@ import { calendarOwnerLock } from "../lib/calendar-service";
 import { identity, routeId } from "../lib/manifest-identity";
 import { acquireBetaOperationLease, consumeBetaCredits, releaseBetaOperationLease } from "../lib/manifest-beta-policy";
 import { betaTesterAllowed } from "../lib/manifest-beta-rules";
+import {PlanHubCommandBody,PlanHubCommandResponse} from "@workspace/api-zod";
+import {interpretHub} from "../lib/hub-planner";
 export { identity, routeId } from "../lib/manifest-identity";
 
 export const manifestRouter: IRouter = Router();
@@ -95,12 +97,22 @@ manifestRouter.get("/apps",async (req,res) => {
   const apps = await db.select().from(manifestApps).where(eq(manifestApps.ownerId,identity(req))).orderBy(desc(manifestApps.updatedAt));
   res.json(ListAppsResponse.parse(apps.map(appView)));
 });
+manifestRouter.post("/hub/plan",costlyLimit,async(req,res)=>{
+  const input=PlanHubCommandBody.parse(req.body),owner=identity(req);
+  const active=input.activeAppId?await ownedApp(input.activeAppId,owner):undefined;
+  await consumeBetaCredits(owner,1);
+  const rows=await db.select({id:manifestApps.id,name:manifestApps.name,description:manifestApps.description})
+    .from(manifestApps).where(eq(manifestApps.ownerId,owner)).limit(201);
+  if(rows.length>200&&!active)throw new HttpError(409,"Open the desired app in your library first; voice library context is limited to 200 apps.");
+  const context=(rows.length>200&&active?[active]:rows).map(a=>({id:a.id,name:a.name.slice(0,160),description:a.description.slice(0,300)}));
+  res.json(PlanHubCommandResponse.parse(await interpretHub(input,context)));
+});
 manifestRouter.post("/compose",costlyLimit,async (req,res) => {
   const input = ComposeAppBody.parse(req.body);
   await consumeBetaCredits(identity(req),2);
-  if (!input.appId && (input.messages?.length??0)>20) throw new HttpError(400,"Conversation too long. Start a new request.");
+  if ((input.messages?.length??0)>20) throw new HttpError(400,"Conversation too long. Start a new request.");
   if(input.appId) {
-    const result=await editOwnedApp(identity(req),input.appId,input.prompt);
+    const result=await editOwnedApp(identity(req),input.appId,input.prompt,undefined,input.messages);
     res.json(ComposeAppResponse.parse(result)); return;
   }
   const history=(input.messages??[]).map(m=>({role:m.role,content:m.content.slice(0,6000)}));

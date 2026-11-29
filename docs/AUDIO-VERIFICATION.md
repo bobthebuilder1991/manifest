@@ -62,7 +62,7 @@ Permission denial has no dedicated permission-introspection API in this integrat
 
 `POST /api/manifest/transcribe` remains behind existing Clerk authentication, cross-site write protection and per-user costly-operation limits. Its OpenAPI multipart contract now requires `consent=transcription-v1` and `source=browser|even-glasses|even-phone`, in addition to `audio`. Both generated API packages were regenerated.
 
-The consent marker is a required request field. It is not cryptographic proof that a person agreed; the UI asks for consent for every recording. Authentication, upload bounds and supported-source checks still apply to direct API requests.
+The consent marker is a required request field, not proof by itself that a person agreed. The interface asks for consent for every recording; the server also enforces authentication, upload bounds and supported-source checks.
 
 Provider errors are replaced with a safe, recoverable message. Audio, transcripts, credentials and provider payloads are not logged by this path.
 

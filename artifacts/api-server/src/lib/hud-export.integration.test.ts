@@ -14,6 +14,29 @@ import { buildRelease, downloadCache } from "./manifest-export";
 
 const root=process.cwd().endsWith("api-server")?join(process.cwd(),"../.."):process.cwd();
 type HudTile={containerID:number;containerName:string;imageData:number[];key:string};
+test("glasses Hub audio reuses its active capture page and preserves gesture subscriptions",async()=>{
+  const compiled=await build({stdin:{contents:`
+    export {loadEvenAudioBridge} from "./artifacts/manifest/src/lib/even-bridge";
+    export {createEvenAudioCapture} from "./artifacts/manifest/src/lib/even-audio-capture";
+  `,resolveDir:root},bundle:true,write:false,format:"esm",platform:"browser"});
+  const {loadEvenAudioBridge,createEvenAudioCapture}=await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0]!.text).toString("base64")}`);
+  const listeners=new Set<(event:unknown)=>void>(),calls:unknown[]=[];let pages=0,clicks=0;
+  const appListener=(event:unknown)=>{if(decodeEvenGesture(event)==="click")clicks++;};listeners.add(appListener);
+  const bridge={
+    audioControl:async(open:boolean,source:unknown)=>{calls.push([open,source]);return true;},
+    onEvenHubEvent:(fn:(event:unknown)=>void)=>{listeners.add(fn);return()=>listeners.delete(fn);},
+    createStartUpPageContainer:async()=>{pages++;return 0;},rebuildPageContainer:async()=>{pages++;return 0;},
+  };
+  const capture=createEvenAudioCapture(()=>loadEvenAudioBridge({reuseActivePage:true},async()=>bridge),"glasses",()=>{},()=>{});
+  await capture.start(true);
+  for(const fn of listeners)fn(evenHubEventFromJson({type:"audioEvent",jsonData:{audioPcm:Array.from({length:6400},(_,i)=>[232,3,24,252][i%4]),source:"glasses"}}));
+  for(const fn of listeners)fn(evenHubEventFromJson({type:"sysEvent",jsonData:{eventType:OsEventTypeList.CLICK_EVENT,eventSource:1}}));
+  const wav=await capture.stop();
+  assert.equal(pages,0,"dictation must not steal the active Hub capture owner");
+  assert.equal(clicks,1);assert.equal(listeners.size,1);assert.equal(listeners.has(appListener),true);
+  assert.equal(wav.size,6444);assert.equal(Buffer.from(await wav.arrayBuffer()).subarray(0,4).toString(),"RIFF");
+  assert.deepEqual(calls.map(v=>(v as unknown[])[0]),[true,false]);
+});
 // Compile the actual client module without pulling DOM globals into the Node server's type scope.
 const rasterModule=await build({entryPoints:[join(root,"artifacts/manifest/src/lib/hud-raster.ts")],bundle:true,write:false,format:"esm",platform:"browser"});
 const {createHudPainter,queueHudBridge}=await import("data:text/javascript;base64,"+Buffer.from(rasterModule.outputFiles[0]!.text).toString("base64"));

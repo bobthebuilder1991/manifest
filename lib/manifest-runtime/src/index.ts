@@ -1,3 +1,4 @@
+export {HubIntentSchema,groundedHubIntent,createHubGate,type HubIntent} from "./hub-session.ts";
 export { openCaptureSession, capturePage, capturePageWithMenu, INPUT_CONTAINER_ID, DISPLAY_CONTAINER_ID } from "./even-capture.ts";
 export type { CaptureDiagnostic, CaptureSession, CaptureHost } from "./even-capture.ts";
 export {createHudTrace, projectEvenInput, observeEvenTransport, safeTraceError} from "./hud-trace.ts";

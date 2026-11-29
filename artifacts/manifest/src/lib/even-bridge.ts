@@ -50,8 +50,8 @@ function captureHost(bridge: Awaited<ReturnType<typeof waitForEvenAppBridge>>, t
 }
 
 /** Called only after a user's explicit per-recording consent. */
-export async function loadEvenAudioBridge() {
-  const bridge = await waitForEvenAppBridge();
+export async function loadEvenAudioBridge(options:{reuseActivePage?:boolean}={},loadBridge:typeof waitForEvenAppBridge=waitForEvenAppBridge) {
+  const bridge = await loadBridge();
   let page: CaptureSession | undefined;
   const audioBridge: AudioBridge = {
     async audioControl(open, source) {
@@ -63,6 +63,7 @@ export async function loadEvenAudioBridge() {
   return {
     bridge: audioBridge,
     async prepare() {
+      if(options.reuseActivePage)return;
       page = await openCaptureSession({key: bridge, host: captureHost(bridge), onEvent: () => {},
         content: "Manifest dictation\n\nMicrophone requested.\nStop or cancel on your phone."});
     },
@@ -72,7 +73,8 @@ export async function loadEvenAudioBridge() {
 export async function connectEven(
   input:unknown, getRecords:()=>Records, onGesture:(gesture:"click"|"up"|"down"|"double")=>void,
   loadBridge:typeof waitForEvenAppBridge=waitForEvenAppBridge,
-  options: {onDiagnostic?: (diagnostic: CaptureDiagnostic) => void; signal?: AbortSignal; trace?: HudTraceSink; onMenuItem?:(itemID:number)=>void} = {},
+  options: {onDiagnostic?: (diagnostic: CaptureDiagnostic) => void; signal?: AbortSignal; trace?: HudTraceSink; onMenuItem?:(itemID:number)=>void;
+    menuOverride?:{menuItems:Array<{itemID:number;itemName:string}>}} = {},
 ):Promise<{update:(screenId?:string,focusLabel?:string,text?:string,svg?:string)=>Promise<void>;register:()=>Promise<void>;diagnose:()=>void;exit:()=>Promise<unknown>;disconnect:()=>void}> {
   const spec=AppSpecSchema.parse(input);
   const menu=createScreenMenu(spec);
@@ -85,7 +87,7 @@ export async function connectEven(
   const host = captureHost(bridge, options.trace);
   const session=await openCaptureSession({key: bridge,host,
     content: renderScreen(spec,getRecords(),activeScreen),graphics:true,svg:buildHudVisual(spec,getRecords(),activeScreen).svg,
-    menuObject:menu.menuObject,signal: options.signal,onDiagnostic: options.onDiagnostic,
+    menuObject:options.menuOverride??menu.menuObject,signal: options.signal,onDiagnostic: options.onDiagnostic,
     onEvent(event) {
     const projection = projectEvenInput(event);
     if (projection) options.trace?.("sdk.received", projection);

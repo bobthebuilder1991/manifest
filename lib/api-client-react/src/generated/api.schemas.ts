@@ -395,6 +395,7 @@ export const ChatMessageRole = {
 
 export interface ChatMessage {
   role: ChatMessageRole;
+  /** @maxLength 4000 */
   content: string;
 }
 
@@ -412,9 +413,44 @@ export interface ManifestApp {
   conversation: ChatMessage[];
 }
 
+export interface HubRequest {
+  /**
+     * @minLength 1
+     * @maxLength 6000
+     */
+  command: string;
+  activeAppId?: string;
+  /** @maxLength 6000 */
+  pending?: string;
+  /** @maxItems 8 */
+  messages?: ChatMessage[];
+}
+
+export type HubDecisionKind = typeof HubDecisionKind[keyof typeof HubDecisionKind];
+
+
+export const HubDecisionKind = {
+  create: 'create',
+  edit: 'edit',
+  launch: 'launch',
+  operate: 'operate',
+  hub: 'hub',
+  prepare: 'prepare',
+  confirm: 'confirm',
+  cancel: 'cancel',
+  clarification: 'clarification',
+} as const;
+
+export interface HubDecision {
+  kind: HubDecisionKind;
+  message: string;
+  prompt?: string;
+  appId?: string;
+}
+
 export interface ComposeInput {
   /**
-     * @minLength 3
+     * @minLength 1
      * @maxLength 6000
      */
   prompt: string;

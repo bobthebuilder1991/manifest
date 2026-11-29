@@ -285,12 +285,18 @@ Schema: ${specification}`;
 }
 export async function editOwnedApp(
   ownerId:string,appId:string,prompt:string,generator:typeof generateApp=generateApp,
+  messages:Array<{role:"user"|"assistant";content:string}> = [],
 ) {
   const {app,spec}=await loadOwnedEditContext(appId,ownerId);
-  const result=await generator(prompt,app);
+  const boundedMessages=messages.slice(-8).map(message=>({role:message.role,content:message.content.slice(0,4000)}));
+  const context=[...app.conversation,...boundedMessages]
+    .filter((message,index,all)=>all.findIndex(candidate=>candidate.role===message.role&&candidate.content===message.content)===index)
+    .slice(-8);
+  const result=await generator(prompt,{...app,conversation:context});
   if(asksForInternalEditDetails([result.message,...(result.questions??[])].join("\n")))
     throw new HttpError(422,"The edit response couldn't use the saved app context safely. No changes were made. Retry your request; you don't need to provide technical app details.");
   const entries:ManifestAppRow["conversation"]=[
+    ...boundedMessages,
     {role:"user",content:prompt},
     {role:"assistant",content:[result.message,...(result.questions??[])].join("\n")},
   ];

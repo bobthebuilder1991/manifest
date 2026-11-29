@@ -286,6 +286,7 @@ export function createHudController(options: {
   }
   return {
     view, selectScreen, gesture,
+    settled:()=>tail,
     menuItem,
     suspend() { suspended = true; confirmation = undefined; notice = "Session ended. Reconnect to continue."; options.changed(); },
     resume() { suspended = false; closing = false; confirmation = undefined; notice = ""; options.changed(); },
