@@ -781,6 +781,54 @@ export interface CalendarWriteResult {
   event?: CalendarEvent;
 }
 
+export interface DeviceChallenge {
+  deviceId: string;
+  deviceSecret: string;
+  userCode: string;
+  expiresAt: string;
+}
+
+export interface DeviceRedemption {
+  deviceId: string;
+  /**
+     * @minLength 43
+     * @maxLength 43
+     */
+  deviceSecret: string;
+}
+
+export interface DeviceApproval {
+  /**
+     * @minLength 8
+     * @maxLength 20
+     */
+  userCode: string;
+  microphoneConsent: boolean;
+  approved: true;
+}
+
+export type DeviceAccessStatus = typeof DeviceAccessStatus[keyof typeof DeviceAccessStatus];
+
+
+export const DeviceAccessStatus = {
+  pending: 'pending',
+  paired: 'paired',
+} as const;
+
+export interface DeviceAccess {
+  status: DeviceAccessStatus;
+  token?: string;
+  expiresAt?: string;
+  microphoneConsent?: boolean;
+}
+
+export interface DeviceSession {
+  id: string;
+  expiresAt: string;
+  microphoneConsent: boolean;
+  revoked: boolean;
+}
+
 export interface HealthStatus {
   status: string;
 }

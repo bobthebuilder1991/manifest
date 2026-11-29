@@ -14,6 +14,29 @@ import { buildRelease, downloadCache } from "./manifest-export";
 
 const root=process.cwd().endsWith("api-server")?join(process.cwd(),"../.."):process.cwd();
 type HudTile={containerID:number;containerName:string;imageData:number[];key:string};
+test("native pairing-to-Hub handoff replaces menu registration and routes official wire events only to the active owner",async()=>{
+  const compiled=await build({stdin:{contents:`export {connectEven} from "./artifacts/manifest/src/lib/even-bridge";`,resolveDir:root},
+    bundle:true,write:false,format:"esm",platform:"browser"});
+  const {connectEven}=await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0]!.text).toString("base64")}`);
+  const listeners=new Set<(event:unknown)=>void>(),oldItems:number[]=[],hubItems:number[]=[],menus:number[][]=[];
+  const page=(p:any)=>{menus.push(p.menuObject.menuItems.map((i:any)=>i.itemID));};
+  const bridge={createStartUpPageContainer:async(p:any)=>{page(p);return 0;},
+    rebuildPageContainer:async(p:any)=>{page(p);return true;},textContainerUpgrade:async()=>true,
+    onEvenHubEvent:(fn:(event:unknown)=>void)=>{listeners.add(fn);return()=>listeners.delete(fn);},
+    shutDownPageContainer:async()=>true};
+  const spec=AppSpecSchema.parse({schemaVersion:1,name:"Hub boundary",description:"Disposable menu handoff fixture",category:"Utilities",permissions:[],
+    screens:[{id:"home",title:"Home",blocks:[{id:"count",type:"counter",label:"Samples",initial:0}]}]});
+  let appClicks=0;
+  const first=await connectEven(spec,()=>({}),()=>appClicks++,async()=>bridge,{menuOverride:{menuItems:[
+    {itemID:51001,itemName:"Check pairing"},{itemID:51002,itemName:"Exit Manifest"}]},onMenuItem:(id:number)=>oldItems.push(id)});
+  first.disconnect();
+  const second=await connectEven(spec,()=>({}),()=>appClicks++,async()=>bridge,{menuOverride:{menuItems:[
+    {itemID:50001,itemName:"Speak to Manifest"},{itemID:50005,itemName:"Your library"}]},onMenuItem:(id:number)=>hubItems.push(id)});
+  assert.deepEqual(menus.at(-1),[50001,50005]);assert.equal(listeners.size,1);
+  for(const id of [50001,50005])for(const listener of listeners)listener(evenHubEventFromJson({type:"menuItemClickEvent",jsonData:{itemID:id}}));
+  assert.deepEqual(hubItems,[50001,50005]);assert.deepEqual(oldItems,[]);assert.equal(appClicks,0);
+  second.disconnect();assert.equal(listeners.size,0);
+});
 test("glasses Hub audio reuses its active capture page and preserves gesture subscriptions",async()=>{
   const compiled=await build({stdin:{contents:`
     export {loadEvenAudioBridge} from "./artifacts/manifest/src/lib/even-bridge";

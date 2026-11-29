@@ -10,6 +10,7 @@
     "test:beta:integration": "node beta-test.mjs",
     "test:hud": "node hud-test.mjs",
     "test:hub": "node glasses-hub-test.mjs",
+    "test:device-client": "node device-client-test.mjs",
     "test:simulator": "node --experimental-strip-types simulator-test.mjs",
     "test:simulator:build": "node --experimental-strip-types simulator-test.mjs --build-only",
     "test:production": "node production-smoke.mjs",

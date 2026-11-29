@@ -1,5 +1,9 @@
 # Final Manifest submission freeze — November 29, 2026
 
+Updated by the subsequently authorized [native Hub/pairing delivery](NATIVE-HUB-PAIRING.md).
+The fallback remains preserved; native acceptance is separate from packing and
+fixture verification. Use the latest accompanying scan/test report and checksum.
+
 ## Deadline and official requirements
 
 Rechecked [official event details](https://dorahacks.io/hackathon/even-realities/detail)
@@ -15,7 +19,7 @@ Use the absolute deadline, not the web page's cached relative countdown.
 | Build during Nov 23–29; disclose earlier work | README states checkout history starts Nov 27 and lists reused dependencies; owner must disclose any earlier project code |
 | Team 1–4, one team per person; up to two projects | Owner verifies team/registration and submits through the event's Submit Build form |
 | Respect service privacy; never commit secrets | Source-only delivery excludes credentials, OAuth data, databases, private records and raw recordings |
-| Optional `.ehpk` | Generated permission-free apps can pack; Manifest Hub package and standalone Calendar auth are **not ready** |
+| Optional `.ehpk` | Generated apps and the new owner-paired Hub pack officially; Hub native acceptance remains open. Portable standalone Calendar OAuth remains unsupported. |
 | Optional API feature requests | Up to five; not needed for a valid submission |
 
 DoraHacks' public page explicitly marks repository link and demo video required.
@@ -86,7 +90,7 @@ the new agenda/pagination and Hub markers (`viewAgenda`, `nextPageToken`,
 therefore behind this source. No production backend version or signed-in session
 was inferred from that static bundle check.
 
-## Native Hub time-box: experimental, excluded from fallback
+## Native Hub: implemented package/pairing, native acceptance open
 
 Official organizer guidance explicitly says Google login does not work in the
 WebView: use separate login or pairing. Official packaging requires local HTML,
@@ -98,18 +102,18 @@ bounded PCM/WAV transcription, intent routing, clarification, review, private
 create/save/launch/edit/switch, and package-preparation choices. An isolated
 fixture proves component/controller sequencing, not real provider/native use.
 
-**Time-box outcome:** no safe, independently verified installable host/session
-pairing was completed. Do not ship an unauthenticated shim, put a Clerk/Google
-token into a package, widen CORS/auth, change account settings, or claim that a
-republish enables it. This freeze intentionally changes no runtime/auth schema
-and preserves the known-good production demo. No experimental Hub `.ehpk` is
-presented as working.
+The later authorized work adds a bundled native entrypoint, explicit network/
+microphone permissions, five-minute owner-approved one-use pairing, one-hour
+memory-only revocable credentials and an allowlisted cookie-free device API.
+An additive device-link table is included; existing app data is unchanged.
+Companion authentication/CORS remains intact; device cross-origin access is a
+separate opaque-token-only namespace, not an unauthenticated shim.
 
-A future implementation needs short-lived one-use pairing challenges, owner
-approval on the authenticated companion, per-device revocable narrowly scoped
-credentials, verified host-origin/CORS handling, strict replay/expiry controls,
-and native create/save/launch plus actual microphone verification. It must keep
-existing Calendar grants/confirmations and all account checks.
+Local official packing, real development pairing/security routes and browser
+SDK/audio fixtures are verified separately from native installation, real
+microphone capture and live provider creation. The new package requires manual
+republish with its additive schema before using the production-backed service.
+Keep the known-good demo as fallback until the owner's native acceptance passes.
 
 ## Verification and security
 

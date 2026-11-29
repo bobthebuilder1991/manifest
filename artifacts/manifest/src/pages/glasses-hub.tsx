@@ -1,6 +1,6 @@
-import {useEffect,useRef,useState} from "react";
+import {Fragment,useEffect,useRef,useState} from "react";
 import {Link} from "wouter";
-import {listApps,getApp,composeApp,planHubCommand,planHostedRuntimeCommand,executeHostedRuntimeCommand,runAppAction,validateApp,exportApp,getAppCalendar} from "@workspace/api-client-react";
+import {listApps,getApp,composeApp,planHubCommand,planHostedRuntimeCommand,executeHostedRuntimeCommand,runAppAction,validateApp,exportApp,getAppCalendar,manifestRequest} from "@workspace/api-client-react";
 import {calendarPresentationModel,normalizePresentation} from "@workspace/manifest-runtime";
 import {AppShell} from "@/components/manifest/app-shell";
 import {GlassesHubPanel} from "@/components/manifest/glasses-hub-panel";
@@ -14,8 +14,8 @@ import type {connectEven} from "@/lib/even-bridge";
 type Session=Awaited<ReturnType<typeof connectEven>>;
 const menu={menuItems:[{itemID:50001,itemName:"Speak to Manifest"},{itemID:50002,itemName:"Stop listening"},
   {itemID:50003,itemName:"Manifest Hub"},{itemID:50004,itemName:"App screens"},{itemID:50005,itemName:"Your library"},{itemID:50006,itemName:"Cancel review"}]};
-export default function GlassesHub(){
-  const [,redraw]=useState(0),[consent,setConsent]=useState(false),[text,setText]=useState(""),[connected,setConnected]=useState(false);
+export default function GlassesHub({native}:{native?:{microphoneConsent:boolean;onEnd:()=>void}}={}){
+  const [,redraw]=useState(0),[consent,setConsent]=useState(native?.microphoneConsent??false),[text,setText]=useState(""),[connected,setConnected]=useState(false);
   const mounted=useRef(true),session=useRef<Session|null>(null),connecting=useRef(false),connectAbort=useRef<AbortController|null>(null);
   const audio=useRef<ReturnType<typeof createEvenAudioCapture>|null>(null),stopTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
   const upload=useRef<AbortController|null>(null),consentRef=useRef(consent);consentRef.current=consent;
@@ -106,7 +106,7 @@ export default function GlassesHub(){
       if(version!==recordingVersion.current||!blob)return;
       if(blob.size<800)throw Error("No usable microphone audio was received. Check native microphone permission or use typed input.");
       const form=new FormData();form.append("consent",CONSENT_VERSION);form.append("source","even-glasses");form.append("audio",blob,"glasses.wav");
-      const response=await fetch(apiUrl("/manifest/transcribe"),{method:"POST",body:form,credentials:"include",signal:abort.signal});
+      const response=await manifestRequest(apiUrl("/manifest/transcribe"),{method:"POST",body:form,credentials:"include",signal:abort.signal});
       const data=await response.json();
       if(!response.ok)throw Error(data.error??"Transcription failed.");
       if(!data.text?.trim())throw Error("No words were heard. You can record again.");
@@ -123,18 +123,22 @@ export default function GlassesHub(){
     const leave=()=>{void cancelAudio().catch(()=>{});session.current?.disconnect();session.current=null;};
     document.addEventListener("visibilitychange",hide);window.addEventListener("pagehide",leave);
     const tick=setInterval(()=>{if(mounted.current)redraw(n=>n+1);},500);
+    if(native)void connect();
     return()=>{mounted.current=false;connectAbort.current?.abort();leave();hub.clear();clearInterval(tick);document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",leave);};
   },[]);
   useEffect(()=>{
     if(!session.current||!connected)return;
     void session.current.update(undefined,frame.label,frame.text,frame.svg).catch(e=>{session.current?.disconnect();session.current=null;setConnected(false);hub.fail(errMsg(e));});
   },[connected,frame.text,frame.svg,frame.label]);
-  return <AppShell><div className="mb-6"><h1 className="text-3xl font-semibold">Manifest on your glasses</h1>
+  const Shell=native?Fragment:AppShell;
+  return <Shell><div className="mb-6"><h1 className="text-3xl font-semibold">Manifest on your glasses</h1>
     <p className="mt-2 text-sm text-muted-foreground">Sign in, connect the official host and consent once during setup. Then use the host Menu → Speak to Manifest. Click stops a recording when the host forwards it; a 20-second safety limit also stops it.</p>
-    <p className="mt-2 text-sm"><Link href="/settings">Account & OAuth setup</Link> · <Link href="/dashboard">Companion dashboard</Link>
-      {state.active&&<> · <Link href={"/studio/"+state.active.id}>Open active app in Studio</Link> · <Link href={"/publish/"+state.active.id}>Private package downloads</Link></>}</p></div>
+    {!native?<p className="mt-2 text-sm"><Link href="/pair-device">Pair installable Hub</Link> · <Link href="/settings">Account & OAuth setup</Link> · <Link href="/dashboard">Companion dashboard</Link>
+      {state.active&&<> · <Link href={"/studio/"+state.active.id}>Open active app in Studio</Link> · <Link href={"/publish/"+state.active.id}>Private package downloads</Link></>}</p>:
+      <p>Paired for this host session. Credentials are not saved on the host. <button onClick={native.onEnd}>End pairing</button>
+        {!native.microphoneConsent&&" Recording was not authorized. Pair again to change consent; typed controls remain available."}</p>}</div>
     <GlassesHubPanel connected={connected} phase={state.phase} heading={state.heading} lines={state.lines} choices={state.choices} selected={state.selected}
-      consent={consent} recordingLimitSeconds={20} onConsent={setConsent} onChoose={id=>{void hub.choose(id);}} onConnect={()=>{void connect();}} onDisconnect={()=>{void disconnect();}}
+      consent={consent} recordingLimitSeconds={20} onConsent={value=>{if(!native||native.microphoneConsent)setConsent(value);}} onChoose={id=>{void hub.choose(id);}} onConnect={()=>{void connect();}} onDisconnect={()=>{void disconnect();}}
       onStart={()=>{void start();}} onStop={()=>{void stop();}} text={text} onText={setText} onSubmit={()=>{void hub.submit(text);}} error={state.error} svg={frame.svg}/>
-  </AppShell>;
+  </Shell>;
 }

@@ -1,0 +1,10 @@
+:root { font-family: ui-sans-serif, system-ui, sans-serif; }
+body { margin: 0; padding: 20px; }
+.native-setup { max-width: 640px; margin: 0 auto; overflow-wrap: anywhere; }
+.native-setup h1 { font-size: 2rem; font-weight: 700; margin: 16px 0; }
+.native-setup p { margin: 18px 0; line-height: 1.6; }
+.native-brand { font-size: 1.3rem; font-weight: 700; }
+.native-code { display: block; font-size: 2.8rem; letter-spacing: .16em; margin: 24px 0; }
+.native-setup a { text-decoration: underline; }
+.native-setup button { padding: 12px 18px; border: 1px solid currentColor; border-radius: 8px; }
+.native-setup button:disabled { opacity: .4; }

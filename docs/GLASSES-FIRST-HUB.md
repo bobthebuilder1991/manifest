@@ -4,9 +4,17 @@
 
 The authenticated hosted `/hub` route keeps a single official Even capture session while switching between the private Manifest library and generated apps. It uses the existing semantic runtime, owner-scoped services, record persistence, native graphics/text fallback, menu, app focus and timers.
 
-**Important entrypoint blocker:** `/hub` is a React companion-web route. This change does not create an installable Manifest `.ehpk` that boots that route in the official Even WebView, nor a native sign-in/session handoff for that package. The `Connect glasses` button succeeds only if the page is already running in an official host that exposes the SDK bridge. Ordinary phone/desktop browsers and the current generic standalone app exports do not provide that bridge. Do not treat this hosted slice as a working glasses-first product until a supported, authenticated native entrypoint is built and tested.
+**Current entrypoint:** a bundled installable Manifest Hub and owner-approved
+one-use pairing now complement hosted `/hub`. See [native package setup and
+verification boundaries](NATIVE-HUB-PAIRING.md). It automatically connects the HUD
+after pairing; actual Windows/physical acceptance remains required. Ordinary
+Chrome still has no G2 transport.
 
-This boundary matches Even's current deployment model: Even Hub apps are web apps packaged as `.ehpk` and run through the phone app/SDK; remote requests require the app's explicit network whitelist. See [Even architecture](https://hub.evenrealities.com/docs/get-started/architecture), [packaging and permissions](https://hub.evenrealities.com/docs/ship/packaging), and [network FAQ](https://hub.evenrealities.com/docs/reference/faq). This implementation has not supplied that package, declared a remote-hosting permission/whitelist, or designed an authenticated device-pairing token. It does not embed a Clerk session or API secret as a workaround.
+Even Hub apps run local packaged HTML through the phone app/SDK; remote requests
+require an explicit network whitelist. The new package declares only the Manifest
+HTTPS origin and G2 microphone permission. It contains no Clerk/Google/provider
+credential. Since SDK local storage is not documented as encrypted, session
+credentials are memory-only and require pairing after host close/reload.
 
 **This is not a wake-word system.** A host menu gesture starts one explicitly consented recording. The official SDK adapter requests `audioControl(true, AudioInputSource.Glasses)`, subscribes to official `audioEvent.audioPcm`, and closes with `audioControl(false)`. PCM is 16 kHz, signed 16-bit little-endian mono, packaged as WAV and sent to the existing authenticated transcription service. Source metadata is `even-glasses`. Audio is bounded and not logged or saved by this client.
 
@@ -14,8 +22,14 @@ The host must declare/allow `g2-microphone` and keep its WebView/JavaScript tran
 
 ## Setup once, then use host gestures
 
-1. After a native entrypoint exists, publish the hosted companion manually. Sign in and open **Dashboard → Open glasses-first Manifest Hub** (`/hub`) during setup.
-2. In the official Even host, allow the required microphone permission. Check the recording/transcription consent checkbox in Manifest. Connect the official host. Ordinary Chrome has no G2 transport; use the existing dashboard browser microphone or typed fallback there.
+1. Manually publish the new companion/API and its additive device-link schema.
+   Start the native package, then sign in on the companion `/pair-device` and
+   approve the exact code on your own glasses. Account-control approval is
+   required; optional recording consent starts off. Existing `/hub` remains a
+   separate companion fallback.
+2. Allow the official host microphone permission if you chose recording.
+   Pairing opens the HUD automatically; no second Connect tap is required.
+   Ordinary Chrome has no G2 transport; use browser microphone or typed fallback.
 3. On the glasses host, **Menu → Speak to Manifest**. The HUD changes from requesting to **LISTENING · microphone on** only after SDK start is acknowledged.
 4. Speak a natural request, for example a novel checklist or observation tool. **Click** stops and transcribes when the host forwards clicks during recording. Alternatively **Menu → Stop listening**, or wait for the **20-second safety limit**. If neither gesture is forwarded by the host during capture, the safety limit is the fallback—not an assertion about host gesture support.
 5. Review every HUD page with Up/Down and Click. The exact intent is reviewed before generation/edit. The existing composer then generates, validates, migrates where needed, and **saves privately**. A clarification is shown on the HUD; start another recording and answer naturally. The original request/question are carried forward.
@@ -56,4 +70,10 @@ node scripts/prepare-glasses-hub-ui-fixture.mjs
 
 The last command creates an ignored, isolated browser fixture under `generated-artifacts/glasses-hub-ui/`. It bundles the **actual Hub page/controller and SDK adapter**, replacing SDK transport, account shell, provider/API responses and transcription with synthetic fixtures. It is not a production route or auth bypass. No real owner records, audio, provider jobs or Calendar writes are used. Its success is browser/SDK-contract evidence only, **not a native simulator or hardware pass**.
 
-Native acceptance is currently blocked by the missing Hub package/entrypoint and authenticated session handoff. Once that exists, repeat create → clarification → private save → launch → operate → edit → library switch → Hub with a novel app; reject a review; test missing grants, permission denial, silence, stop/cancel, 20-second stop, disconnect/reconnect, long reviews, mandatory host exit, uncertain network results, and restored persisted records. Verify microphone audio itself on physical G2. Use a disposable app and do not submit publicly during this test.
+The package/entrypoint and authenticated pairing now exist, but native acceptance
+remains open. Repeat create → clarification → private save → launch → operate →
+edit → library switch → Hub with a novel app; reject a review; test missing
+grants, permission denial, silence, stop/cancel, twenty-second stop,
+disconnect/reconnect, long reviews, mandatory host exit, uncertain network
+results and restored persisted records. Verify microphone audio on physical G2.
+Use a disposable app and do not submit publicly during this test.

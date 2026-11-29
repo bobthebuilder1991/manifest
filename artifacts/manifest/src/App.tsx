@@ -11,6 +11,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Dashboard from "@/pages/dashboard";
 import GlassesHub from "@/pages/glasses-hub";
+import PairDevice from "@/pages/pair-device";
 import LibraryPage from "@/pages/library";
 import Studio from "@/pages/studio";
 import Publish from "@/pages/publish";
@@ -144,6 +145,7 @@ function protect(Page: () => ReactNode) {
 
 const PDashboard = protect(Dashboard);
 const PGlassesHub = protect(GlassesHub);
+const PPairDevice = protect(PairDevice);
 const PLibrary = protect(LibraryPage);
 const PStudio = protect(Studio);
 const PPublish = protect(Publish);
@@ -181,6 +183,7 @@ function ClerkProviderWithRoutes() {
               <Route path="/sign-up/*?" component={SignUpPage} />
               <Route path="/dashboard" component={PDashboard} />
               <Route path="/hub" component={PGlassesHub} />
+              <Route path="/pair-device" component={PPairDevice} />
               <Route path="/library" component={PLibrary} />
               <Route path="/studio/:id" component={PStudio} />
               <Route path="/publish/:id" component={PPublish} />

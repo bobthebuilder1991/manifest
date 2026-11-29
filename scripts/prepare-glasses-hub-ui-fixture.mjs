@@ -19,6 +19,7 @@ export async function planHostedRuntimeCommand(){return {status:"ready",message:
 export async function executeHostedRuntimeCommand(id,input){q.calls.push(["execute",input]);if(input.confirmed)q.app.records.samples+=2;return {app:structuredClone(q.app),finalScreenId:"observe",navigateToHub:false,querySummaries:["There are "+q.app.records.samples+" samples."],duplicate:false};}
 export async function getAppCalendar(){return {events:[],timeZone:"UTC"};}
 export const getGetAppQueryKey=()=>[],getGetManifestSummaryQueryKey=()=>[],getGetVersionsQueryKey=()=>[],getListAppsQueryKey=()=>[];
+export const manifestRequest=(...args)=>fetch(...args);
 `;
 await build({stdin:{contents:`
 import React from "react";import {createRoot} from "react-dom/client";
@@ -42,10 +43,10 @@ const assets=join(root,"artifacts/manifest/dist/public/assets"),cssName=(await r
 const css=await readFile(join(assets,cssName),"utf8");
 await writeFile(join(out,"index.html"),`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"/><style>${css}</style></head>
 <body class="bg-background text-foreground p-4"><div style="padding:8px;border:1px solid #777">ISOLATED FIXTURES ONLY — simulated SDK/audio/provider; no account data or external writes.
-<button style="padding:8px" onclick="__hubQa.emit({menuItemClickEvent:{itemID:50001}})">Glasses Speak</button>
+<button style="padding:8px" onclick="__hubQa.emit({type:'menuItemClickEvent',jsonData:{itemID:50001}})">Glasses Speak</button>
 <button style="padding:8px" onclick="__hubQa.emit({sysEvent:{eventType:0}})">Glasses Click</button>
 <button style="padding:8px" onclick="__hubQa.emit({sysEvent:{eventType:2}})">Glasses Down</button>
-<button style="padding:8px" onclick="__hubQa.emit({menuItemClickEvent:{itemID:50003}})">Glasses Hub</button></div>
+<button style="padding:8px" onclick="__hubQa.emit({type:'menuItemClickEvent',jsonData:{itemID:50003}})">Glasses Hub</button></div>
 <div id="root"></div><script>
 const q=window.__hubQa={listeners:new Set(),calls:[],saved:false,recording:false,
  transcript:"Could ya make me a field observation counter?",
@@ -54,8 +55,8 @@ const q=window.__hubQa={listeners:new Set(),calls:[],saved:false,recording:false
  spec:{schemaVersion:1,name:"Field observations",description:"Count environmental observations",category:"Utilities",permissions:[],
  screens:[{id:"observe",title:"Observe",blocks:[{id:"samples",type:"counter",label:"Samples",initial:0}]}]}}};
 q.bridge={onEvenHubEvent:fn=>{q.listeners.add(fn);return()=>q.listeners.delete(fn);},
- createStartUpPageContainer:async p=>{q.calls.push(["startup",p]);return 0;},rebuildPageContainer:async p=>{q.calls.push(["rebuild",p]);return 0;},
- textContainerUpgrade:async()=>0,updateImageRawData:async()=>0,shutDownPageContainer:async()=>true,
+ createStartUpPageContainer:async p=>{q.calls.push(["startup",p]);return 0;},rebuildPageContainer:async p=>{q.calls.push(["rebuild",p]);return true;},
+ textContainerUpgrade:async()=>true,updateImageRawData:async()=>"success",shutDownPageContainer:async()=>true,
  audioControl:async(open,source)=>{q.calls.push(["audio",open,source]);q.recording=open;if(open)setTimeout(()=>q.emit({type:"audioEvent",jsonData:{audioPcm:Array.from({length:6400},(_,i)=>[232,3,24,252][i%4]),source:"glasses"}}),10);return true;}};
 window.flutter_inappwebview={callHandler:async()=>true};
 const nativeFetch=window.fetch.bind(window);window.fetch=async(url,init)=>{

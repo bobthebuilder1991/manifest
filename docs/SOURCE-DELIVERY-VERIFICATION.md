@@ -1,5 +1,9 @@
 # Source delivery verification — 2026-11-29
 
+The subsequent owner-paired Hub delivery supersedes the old entrypoint blocker
+and test totals below. See [NATIVE-HUB-PAIRING.md](NATIVE-HUB-PAIRING.md) and the
+latest accompanying scan/regression report; prior results remain dated history.
+
 > The final deadline freeze is documented in [FINAL-SUBMISSION.md](FINAL-SUBMISSION.md)
 > and [SUBMISSION-VERIFICATION.json](SUBMISSION-VERIFICATION.json): **207 passed,
 > 0 failed, 6 live-provider skips**; typecheck/build and repaired simulator

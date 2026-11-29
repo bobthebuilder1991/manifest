@@ -36,6 +36,11 @@ import type {
   CalendarWriteResult,
   ComposeInput,
   ComposeResult,
+  DeviceAccess,
+  DeviceApproval,
+  DeviceChallenge,
+  DeviceRedemption,
+  DeviceSession,
   DictationInput,
   DictationText,
   ExportResult,
@@ -85,6 +90,659 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getStartDevicePairUrl = () => {
+
+
+
+
+  return `/api/device/pair`
+}
+
+export const startDevicePair = async ( options?: Parameters<typeof customFetch>[1]): Promise<DeviceChallenge> => {
+
+  return customFetch<DeviceChallenge>(getStartDevicePairUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartDevicePairMutationKey = () => ['startDevicePair'] as const;
+
+export const getStartDevicePairMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startDevicePair>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startDevicePair>>, TError,void, TContext> => {
+
+const mutationKey = getStartDevicePairMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startDevicePair>>, void> = () => {
+
+
+          return  startDevicePair(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartDevicePairMutationResult = NonNullable<Awaited<ReturnType<typeof startDevicePair>>>
+
+    export type StartDevicePairMutationError = ErrorType<unknown>
+
+
+    export const useStartDevicePair = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startDevicePair>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startDevicePair>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getStartDevicePairMutationOptions(options), queryClient);
+    }
+
+export const getRedeemDevicePairUrl = () => {
+
+
+
+
+  return `/api/device/redeem`
+}
+
+export const redeemDevicePair = async (deviceRedemption: DeviceRedemption, options?: Parameters<typeof customFetch>[1]): Promise<DeviceAccess> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DeviceAccess>(getRedeemDevicePairUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deviceRedemption)
+  }
+);}
+
+
+
+
+
+export const getRedeemDevicePairMutationKey = () => ['redeemDevicePair'] as const;
+
+export const getRedeemDevicePairMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemDevicePair>>, TError,RedeemDevicePairMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof redeemDevicePair>>, TError,RedeemDevicePairMutationVariables, TContext> => {
+
+const mutationKey = getRedeemDevicePairMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof redeemDevicePair>>, RedeemDevicePairMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  redeemDevicePair(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RedeemDevicePairMutationResult = NonNullable<Awaited<ReturnType<typeof redeemDevicePair>>>
+    export type RedeemDevicePairMutationBody = BodyType<DeviceRedemption>
+    export type RedeemDevicePairMutationError = ErrorType<unknown>
+    export type RedeemDevicePairMutationVariables = {data: BodyType<DeviceRedemption>}
+
+    export const useRedeemDevicePair = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeemDevicePair>>, TError,RedeemDevicePairMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof redeemDevicePair>>,
+        TError,
+        RedeemDevicePairMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRedeemDevicePairMutationOptions(options), queryClient);
+    }
+
+export const getGetDeviceSessionUrl = () => {
+
+
+
+
+  return `/api/device/session`
+}
+
+export const getDeviceSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<DeviceSession> => {
+
+  return customFetch<DeviceSession>(getGetDeviceSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeviceSessionQueryKey = () => {
+    return [
+    `/api/device/session`
+    ] as const;
+    }
+
+
+export const getGetDeviceSessionQueryOptions = <TData = Awaited<ReturnType<typeof getDeviceSession>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDeviceSessionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeviceSession>>> = ({ signal }) => getDeviceSession({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeviceSession>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDeviceSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getDeviceSession>>>
+export type GetDeviceSessionQueryError = ErrorType<unknown>
+
+
+export function useGetDeviceSession<TData = Awaited<ReturnType<typeof getDeviceSession>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceSession>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeviceSession>>,
+          TError,
+          Awaited<ReturnType<typeof getDeviceSession>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeviceSession<TData = Awaited<ReturnType<typeof getDeviceSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceSession>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeviceSession>>,
+          TError,
+          Awaited<ReturnType<typeof getDeviceSession>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeviceSession<TData = Awaited<ReturnType<typeof getDeviceSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetDeviceSession<TData = Awaited<ReturnType<typeof getDeviceSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDeviceSessionQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRevokeCurrentDeviceSessionUrl = () => {
+
+
+
+
+  return `/api/device/session`
+}
+
+export const revokeCurrentDeviceSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRevokeCurrentDeviceSessionUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevokeCurrentDeviceSessionMutationKey = () => ['revokeCurrentDeviceSession'] as const;
+
+export const getRevokeCurrentDeviceSessionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeCurrentDeviceSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeCurrentDeviceSession>>, TError,void, TContext> => {
+
+const mutationKey = getRevokeCurrentDeviceSessionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeCurrentDeviceSession>>, void> = () => {
+
+
+          return  revokeCurrentDeviceSession(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeCurrentDeviceSessionMutationResult = NonNullable<Awaited<ReturnType<typeof revokeCurrentDeviceSession>>>
+
+    export type RevokeCurrentDeviceSessionMutationError = ErrorType<unknown>
+
+
+    export const useRevokeCurrentDeviceSession = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeCurrentDeviceSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revokeCurrentDeviceSession>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRevokeCurrentDeviceSessionMutationOptions(options), queryClient);
+    }
+
+export const getDownloadDeviceHubPackageUrl = () => {
+
+
+
+
+  return `/api/device/package`
+}
+
+export const downloadDeviceHubPackage = async ( options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadDeviceHubPackageUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadDeviceHubPackageQueryKey = () => {
+    return [
+    `/api/device/package`
+    ] as const;
+    }
+
+
+export const getDownloadDeviceHubPackageQueryOptions = <TData = Awaited<ReturnType<typeof downloadDeviceHubPackage>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadDeviceHubPackage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadDeviceHubPackageQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadDeviceHubPackage>>> = ({ signal }) => downloadDeviceHubPackage({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadDeviceHubPackage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadDeviceHubPackageQueryResult = NonNullable<Awaited<ReturnType<typeof downloadDeviceHubPackage>>>
+export type DownloadDeviceHubPackageQueryError = ErrorType<unknown>
+
+
+export function useDownloadDeviceHubPackage<TData = Awaited<ReturnType<typeof downloadDeviceHubPackage>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadDeviceHubPackage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadDeviceHubPackage>>,
+          TError,
+          Awaited<ReturnType<typeof downloadDeviceHubPackage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadDeviceHubPackage<TData = Awaited<ReturnType<typeof downloadDeviceHubPackage>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadDeviceHubPackage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadDeviceHubPackage>>,
+          TError,
+          Awaited<ReturnType<typeof downloadDeviceHubPackage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadDeviceHubPackage<TData = Awaited<ReturnType<typeof downloadDeviceHubPackage>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadDeviceHubPackage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadDeviceHubPackage<TData = Awaited<ReturnType<typeof downloadDeviceHubPackage>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadDeviceHubPackage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadDeviceHubPackageQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getApproveDevicePairUrl = () => {
+
+
+
+
+  return `/api/manifest/device/approve`
+}
+
+export const approveDevicePair = async (deviceApproval: DeviceApproval, options?: Parameters<typeof customFetch>[1]): Promise<DeviceSession> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DeviceSession>(getApproveDevicePairUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deviceApproval)
+  }
+);}
+
+
+
+
+
+export const getApproveDevicePairMutationKey = () => ['approveDevicePair'] as const;
+
+export const getApproveDevicePairMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveDevicePair>>, TError,ApproveDevicePairMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveDevicePair>>, TError,ApproveDevicePairMutationVariables, TContext> => {
+
+const mutationKey = getApproveDevicePairMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveDevicePair>>, ApproveDevicePairMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  approveDevicePair(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveDevicePairMutationResult = NonNullable<Awaited<ReturnType<typeof approveDevicePair>>>
+    export type ApproveDevicePairMutationBody = BodyType<DeviceApproval>
+    export type ApproveDevicePairMutationError = ErrorType<unknown>
+    export type ApproveDevicePairMutationVariables = {data: BodyType<DeviceApproval>}
+
+    export const useApproveDevicePair = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveDevicePair>>, TError,ApproveDevicePairMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approveDevicePair>>,
+        TError,
+        ApproveDevicePairMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApproveDevicePairMutationOptions(options), queryClient);
+    }
+
+export const getListDeviceSessionsUrl = () => {
+
+
+
+
+  return `/api/manifest/device/sessions`
+}
+
+export const listDeviceSessions = async ( options?: Parameters<typeof customFetch>[1]): Promise<DeviceSession[]> => {
+
+  return customFetch<DeviceSession[]>(getListDeviceSessionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeviceSessionsQueryKey = () => {
+    return [
+    `/api/manifest/device/sessions`
+    ] as const;
+    }
+
+
+export const getListDeviceSessionsQueryOptions = <TData = Awaited<ReturnType<typeof listDeviceSessions>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceSessions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeviceSessionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeviceSessions>>> = ({ signal }) => listDeviceSessions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeviceSessions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDeviceSessionsQueryResult = NonNullable<Awaited<ReturnType<typeof listDeviceSessions>>>
+export type ListDeviceSessionsQueryError = ErrorType<unknown>
+
+
+export function useListDeviceSessions<TData = Awaited<ReturnType<typeof listDeviceSessions>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceSessions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeviceSessions>>,
+          TError,
+          Awaited<ReturnType<typeof listDeviceSessions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDeviceSessions<TData = Awaited<ReturnType<typeof listDeviceSessions>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceSessions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeviceSessions>>,
+          TError,
+          Awaited<ReturnType<typeof listDeviceSessions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDeviceSessions<TData = Awaited<ReturnType<typeof listDeviceSessions>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceSessions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListDeviceSessions<TData = Awaited<ReturnType<typeof listDeviceSessions>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceSessions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDeviceSessionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRevokeDeviceSessionUrl = (id: string,) => {
+
+
+
+
+  return `/api/manifest/device/sessions/${id}`
+}
+
+export const revokeDeviceSession = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRevokeDeviceSessionUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevokeDeviceSessionMutationKey = () => ['revokeDeviceSession'] as const;
+
+export const getRevokeDeviceSessionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeDeviceSession>>, TError,RevokeDeviceSessionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeDeviceSession>>, TError,RevokeDeviceSessionMutationVariables, TContext> => {
+
+const mutationKey = getRevokeDeviceSessionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeDeviceSession>>, RevokeDeviceSessionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  revokeDeviceSession(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeDeviceSessionMutationResult = NonNullable<Awaited<ReturnType<typeof revokeDeviceSession>>>
+
+    export type RevokeDeviceSessionMutationError = ErrorType<unknown>
+    export type RevokeDeviceSessionMutationVariables = {id: string}
+
+    export const useRevokeDeviceSession = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeDeviceSession>>, TError,RevokeDeviceSessionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revokeDeviceSession>>,
+        TError,
+        RevokeDeviceSessionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRevokeDeviceSessionMutationOptions(options), queryClient);
+    }
 
 export const getGetCalendarConnectionUrl = () => {
 

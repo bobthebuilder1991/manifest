@@ -1,5 +1,4 @@
 import { Router, type Request, type Response, type NextFunction, type IRouter } from "express";
-import { getAuth } from "@clerk/express";
 import { and, desc, eq } from "drizzle-orm";
 import { db, manifestApps, manifestVersions, manifestConfirmations } from "@workspace/db";
 import { AppSpecSchema, applyAction } from "@workspace/manifest-runtime";
@@ -16,7 +15,9 @@ import voiceRouter from "./manifest-voice";
 import runtimeCommandRouter from "./manifest-runtime-command";
 import { calendarConfig } from "../lib/calendar-policy";
 import { calendarOwnerLock } from "../lib/calendar-service";
-import { identity, routeId } from "../lib/manifest-identity";
+import { identity, routeId, authenticatedOwner } from "../lib/manifest-identity";
+import { devicePrincipal } from "../lib/device-principal";
+import { manifestDeviceRouter } from "./manifest-device";
 import { acquireBetaOperationLease, consumeBetaCredits, releaseBetaOperationLease } from "../lib/manifest-beta-policy";
 import { betaTesterAllowed } from "../lib/manifest-beta-rules";
 import {PlanHubCommandBody,PlanHubCommandResponse} from "@workspace/api-zod";
@@ -26,7 +27,7 @@ export { identity, routeId } from "../lib/manifest-identity";
 export const manifestRouter: IRouter = Router();
 manifestRouter.use((req,res,next) => {
   if (process.env.NODE_ENV !== "production") { next(); return; }
-  const userId=getAuth(req).userId;
+  const userId=authenticatedOwner(req);
   if (!userId) { res.status(401).json({error:"Sign in to access the controlled beta."}); return; }
   if (!betaTesterAllowed(userId,process.env.MANIFEST_BETA_TESTER_IDS)) {
     res.status(403).json({error:"This account is not enabled for the controlled beta."}); return;
@@ -81,11 +82,11 @@ manifestRouter.get("/shared/:token", async (req,res) => {
   res.json(GetSharedAppResponse.parse({spec:app.spec,version:app.version}));
 });
 manifestRouter.use((req,res,next) => {
-  if (!getAuth(req).userId) { res.status(401).json({error:"Sign in to create and manage your apps."}); return; }
+  if (!authenticatedOwner(req)) { res.status(401).json({error:"Sign in to create and manage your apps."}); return; }
   res.setHeader("Cache-Control","no-store");
   if (!["GET","HEAD"].includes(req.method)) {
     const site = req.get("sec-fetch-site");
-    if (site === "cross-site") { res.status(403).json({error:"Cross-site writes are not permitted."}); return; }
+    if (site === "cross-site" && !devicePrincipal(req)) { res.status(403).json({error:"Cross-site writes are not permitted."}); return; }
   }
   next();
 });
@@ -194,6 +195,7 @@ manifestRouter.post("/shared/:token",async(req,res) => {
   if(!app) throw new HttpError(404,"Share link not found");
   res.status(201).json(GetAppResponse.parse(appView(await createOwnedApp(AppSpecSchema.parse(app.spec),identity(req),"Remixed shared definition; private records not copied."))));
 });
+manifestRouter.use(manifestDeviceRouter);
 manifestRouter.use(calendarRouter);
 manifestRouter.use(exportRouter);
 manifestRouter.use(voiceRouter);

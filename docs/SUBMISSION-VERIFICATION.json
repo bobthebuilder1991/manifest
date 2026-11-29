@@ -1,28 +1,33 @@
 {
   "date": "2026-11-29",
-  "scope": "Final submission freeze; no production deployment or user Calendar writes",
+  "scope": "Owner-authorized native Hub package and pairing; no production deployment or user Calendar writes",
   "tests": {
     "sharedRuntime": { "passed": 136, "failed": 0, "skipped": 0 },
-    "apiIntegration": { "passed": 28, "failed": 0, "skipped": 5 },
+    "apiIntegration": { "passed": 37, "failed": 0, "skipped": 5 },
     "hubController": { "passed": 11, "failed": 0, "skipped": 0 },
-    "sdkAndExport": { "passed": 10, "failed": 0, "skipped": 0 },
+    "sdkAndExport": { "passed": 11, "failed": 0, "skipped": 0 },
+    "deviceClientTransport": { "passed": 4, "failed": 0, "skipped": 0 },
     "audio": { "passed": 10, "failed": 0, "skipped": 1 },
     "calendarReactDom": { "passed": 4, "failed": 0, "skipped": 0 },
     "semanticHudReactDom": { "passed": 5, "failed": 0, "skipped": 0 },
     "betaPolicy": { "passed": 3, "failed": 0, "skipped": 0 },
-    "total": { "passed": 207, "failed": 0, "skipped": 6 },
+    "total": { "passed": 221, "failed": 0, "skipped": 6 },
     "liveProviderRequestsEnabled": false
   },
   "checks": {
     "workspaceTypecheck": "passed",
     "fullProductionBuild": "passed",
     "cleanExtractedSourceInstall": "passed: offline frozen lockfile, lifecycle scripts disabled",
-    "cleanExtractedSourceBuild": "passed; only documentation changed afterward",
+    "cleanExtractedSourceBuild": "Earlier fallback passed; current archive is rebuilt separately at delivery",
     "simulatorBuildOnly": "passed after repairing stale harness file copying",
     "officialSdkVersion": "0.0.16",
     "officialCliVersion": "0.2.0",
     "officialSimulatorVersion": "0.9.5",
     "officialFreshGeneratedAppPackage": "passed in SDK/export suite",
+    "officialNativeHubPackage": "passed; credential-free local entrypoint, SDK 0.0.16, app floor 2.2.10, network and G2 microphone permissions",
+    "devicePairingBrowserJourney": "passed: real development Clerk claims/API/DB approval, automatic Hub, bearer-only access, revocation and fresh pairing; SDK/audio/transcription/interpretation mocked",
+    "devicePairingBrowserMenu": "passed after correcting fixture raw SDK menu envelope; working app decoder unchanged",
+    "devicePairingMobileLayout": "passed at 402x874 without horizontal overflow",
     "explicitOfficialPack": {
       "passed": true,
       "fixtureOnly": true,
@@ -53,7 +58,9 @@
     "productionPublished": false,
     "evenHubPublicSubmission": false,
     "hackathonSubmission": false,
-    "hubInstallablePackageAndPairing": "not completed; experimental hosted slice only",
+    "hubInstallablePackageAndPairing": "implemented and officially packed; secure development pairing verified; native Windows/hardware acceptance pending",
+    "nativeMicrophoneEvidence": "PCM/WAV fixtures and SDK lifecycle only, not actual acoustic capture",
+    "credentials": "memory-only; SDK encrypted credential storage is not documented; one-hour session requires re-pair after host closes",
     "existingDemo": "Founder-confirmed ConnectIQ companion voice with real Calendar confirmation/native simulator HUD and Court Ledger"
   },
   "production": {
@@ -63,6 +70,9 @@
     "mainBundle": "index-BH1H7v2u.js",
     "hubAndNewAgendaMarkersPresent": false,
     "signedInWorkflowRetested": false,
-    "backendRevisionVerified": false
+    "backendRevisionVerified": false,
+    "deviceSessionEndpoint": 404,
+    "devicePackageEndpoint": 404,
+    "nativeHubDeployed": false
   }
 }

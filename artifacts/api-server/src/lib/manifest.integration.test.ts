@@ -12,6 +12,7 @@ import { readFile } from "node:fs/promises";
 import "./calendar.integration.test";
 import "./app-transport.integration.test";
 import "./hub-planner.test";
+import "./device.integration.test";
 import {
   appView, buildEditContext, createOwnedApp, editOwnedApp, editPreservationErrors,
   HttpError, loadOwnedEditContext, ownedApp, newVersion, generateApp,

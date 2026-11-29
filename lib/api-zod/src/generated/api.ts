@@ -8,6 +8,81 @@
 import * as zod from 'zod';
 
 
+export const StartDevicePairResponse = zod.object({
+  "deviceId": zod.string(),
+  "deviceSecret": zod.string(),
+  "userCode": zod.string(),
+  "expiresAt": zod.string()
+})
+
+
+export const redeemDevicePairBodyDeviceSecretMin = 43;
+export const redeemDevicePairBodyDeviceSecretMax = 43;
+
+
+
+export const RedeemDevicePairBody = zod.object({
+  "deviceId": zod.uuid(),
+  "deviceSecret": zod.string().min(redeemDevicePairBodyDeviceSecretMin).max(redeemDevicePairBodyDeviceSecretMax)
+})
+
+export const RedeemDevicePairResponse = zod.object({
+  "status": zod.enum(['pending', 'paired']),
+  "token": zod.string().optional(),
+  "expiresAt": zod.string().optional(),
+  "microphoneConsent": zod.boolean().optional()
+})
+
+
+export const GetDeviceSessionResponse = zod.object({
+  "id": zod.string(),
+  "expiresAt": zod.string(),
+  "microphoneConsent": zod.boolean(),
+  "revoked": zod.boolean()
+})
+
+
+export const RevokeCurrentDeviceSessionResponse = zod.void()
+
+
+export const DownloadDeviceHubPackageResponse = zod.unknown()
+
+
+export const approveDevicePairBodyUserCodeMin = 8;
+export const approveDevicePairBodyUserCodeMax = 20;
+
+
+
+export const ApproveDevicePairBody = zod.object({
+  "userCode": zod.string().min(approveDevicePairBodyUserCodeMin).max(approveDevicePairBodyUserCodeMax),
+  "microphoneConsent": zod.boolean(),
+  "approved": zod.literal(true)
+})
+
+export const ApproveDevicePairResponse = zod.object({
+  "id": zod.string(),
+  "expiresAt": zod.string(),
+  "microphoneConsent": zod.boolean(),
+  "revoked": zod.boolean()
+})
+
+
+export const ListDeviceSessionsResponseItem = zod.object({
+  "id": zod.string(),
+  "expiresAt": zod.string(),
+  "microphoneConsent": zod.boolean(),
+  "revoked": zod.boolean()
+})
+export const ListDeviceSessionsResponse = zod.array(ListDeviceSessionsResponseItem)
+
+
+export const RevokeDeviceSessionParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const RevokeDeviceSessionResponse = zod.void()
+
+
 export const GetCalendarConnectionResponse = zod.object({
   "configured": zod.boolean(),
   "connected": zod.boolean(),

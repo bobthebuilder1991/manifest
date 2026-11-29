@@ -30,7 +30,7 @@ configure your own Clerk tester ID and conservative limits explicitly.
 
 ## Database schema and migration safety
 
-Schema source is `lib/db/src/schema/manifest.ts`; configuration is
+Schema source is `lib/db/src/schema/` (including additive device links); configuration is
 `lib/db/drizzle.config.ts`. There is no versioned SQL migration directory to
 restore. On a **new disposable database only**, review and apply:
 
@@ -88,12 +88,22 @@ pnpm --filter @workspace/api-server run test:beta
 pnpm --filter @workspace/api-server run test:hud
 node artifacts/api-server/calendar-command-ui-test.mjs
 node artifacts/api-server/semantic-hud-ui-test.mjs
+pnpm --filter @workspace/api-server run test:device-client
 PORT=5000 BASE_PATH=/ pnpm run build
 ```
 
 Live provider tests are opt-in and may incur costs. Do not enable their flags
 without approval. Fixture results do not prove actual Android audio capture,
 Google writes, physical hardware or native rendering.
+
+## Owner-paired native Manifest Hub
+
+The API build also creates its credential-free native Hub package. No schema
+mutation or Even upload runs during build/startup. Review
+[NATIVE-HUB-PAIRING.md](NATIVE-HUB-PAIRING.md) for the additive schema, HTTPS service
+origin, explicit owner/microphone consent, memory-only credentials, revocation,
+Windows simulator commands and actual evidence limits. The full platform source
+contains this builder; generated `.ehpk` files are delivered separately.
 
 ## Independent generated apps and official packages
 

@@ -11,6 +11,83 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /device/pair:
+    post:
+      operationId: startDevicePair
+      responses:
+        "200":
+          description: Five-minute one-use pairing challenge; no account access
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeviceChallenge" }
+  /device/redeem:
+    post:
+      operationId: redeemDevicePair
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeviceRedemption" }
+      responses:
+        "200":
+          description: Pending approval or the single delivery of a short-lived device credential
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeviceAccess" }
+  /device/session:
+    get:
+      operationId: getDeviceSession
+      responses:
+        "200":
+          description: Current bearer-bound device session without credentials
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeviceSession" }
+    delete:
+      operationId: revokeCurrentDeviceSession
+      responses:
+        "204": { description: Device session revoked }
+  /device/package:
+    get:
+      operationId: downloadDeviceHubPackage
+      responses:
+        "200":
+          description: Credential-free official Manifest Hub package
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+  /manifest/device/approve:
+    post:
+      operationId: approveDevicePair
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeviceApproval" }
+      responses:
+        "200":
+          description: Explicit signed-in owner approval; no credential returned to companion
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeviceSession" }
+  /manifest/device/sessions:
+    get:
+      operationId: listDeviceSessions
+      responses:
+        "200":
+          description: Owner's approved device sessions only
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DeviceSession" }
+  /manifest/device/sessions/{id}:
+    delete:
+      operationId: revokeDeviceSession
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Owner-bound device session revoked }
   /manifest/calendar/connection:
     get:
       operationId: getCalendarConnection
@@ -821,6 +898,43 @@ components:
         message: { type: string }
         confirmationToken: { type: string }
         event: { $ref: "#/components/schemas/CalendarEvent" }
+    DeviceChallenge:
+      type: object
+      required: [deviceId, deviceSecret, userCode, expiresAt]
+      properties:
+        deviceId: { type: string }
+        deviceSecret: { type: string }
+        userCode: { type: string }
+        expiresAt: { type: string }
+    DeviceRedemption:
+      type: object
+      required: [deviceId, deviceSecret]
+      properties:
+        deviceId: { type: string, format: uuid }
+        deviceSecret: { type: string, minLength: 43, maxLength: 43 }
+    DeviceApproval:
+      type: object
+      required: [userCode, microphoneConsent, approved]
+      properties:
+        userCode: { type: string, minLength: 8, maxLength: 20 }
+        microphoneConsent: { type: boolean }
+        approved: { type: boolean, enum: [true] }
+    DeviceAccess:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [pending, paired] }
+        token: { type: string }
+        expiresAt: { type: string }
+        microphoneConsent: { type: boolean }
+    DeviceSession:
+      type: object
+      required: [id, expiresAt, microphoneConsent, revoked]
+      properties:
+        id: { type: string }
+        expiresAt: { type: string }
+        microphoneConsent: { type: boolean }
+        revoked: { type: boolean }
     HealthStatus:
       type: object
       properties:

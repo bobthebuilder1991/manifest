@@ -16,7 +16,14 @@ editable, validated app for glasses, rather than only answering the request.
 
 The authenticated hosted `/hub` route adds an explicitly consented voice workflow and official Even SDK adapter. It is **not yet an installable Manifest `.ehpk` host app**; this change does not provide the native entrypoint/session bootstrap needed to launch that hosted route inside G2. See [setup, current scope, fixture tests and blockers](docs/GLASSES-FIRST-HUB.md).
 
-Manifest is a phone companion for authoring structured, offline-capable web apps intended for Even Realities G2/R1. It uses conversational AI to draft a validated app definition, then exports standalone source and an official Even Hub `.ehpk` package. The runtime executes a constrained schema; it does not execute model-generated code.
+Manifest is a companion and owner-paired glasses Hub for authoring and operating structured apps intended for Even Realities G2/R1. It uses conversational AI to draft a validated app definition, then exports standalone source and an official Even Hub `.ehpk` package. The runtime executes a constrained schema; it does not execute model-generated code.
+
+The installable Hub now has a bundled entrypoint, five-minute one-use pairing,
+explicit companion approval, memory-only one-hour revocable sessions and a
+restricted cookie-free API. It automatically enters the existing HUD Hub after
+pairing. Official packing and development pairing are verified; **new native
+Windows/physical G2 acceptance is still required**. See [build, secure setup,
+manual republish and exact Windows tests](docs/NATIVE-HUB-PAIRING.md).
 
 The current source includes opt-in interactive Calendar agendas, verified saved-event confirmations and shared semantic profile/list/checklist/dashboard/analytics views. Selection and fully paginated details stay separate from app mutations. See [current behavior, tests and native verification boundaries](docs/SEMANTIC-HUD-AGENDA.md).
 

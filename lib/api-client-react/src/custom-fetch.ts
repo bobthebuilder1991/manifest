@@ -17,6 +17,31 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+type DeviceTransport = { origin: string; token: string | null; onExpired: () => void };
+let _device: DeviceTransport | null = null;
+
+/** Native package only. Credentials are intentionally memory-only, never localStorage. */
+export function setDeviceTransport(config: DeviceTransport | null): void {
+  if (config) {
+    const url = new URL(config.origin);
+    if (url.protocol !== "https:" || url.origin !== config.origin) throw new Error("The native service must be an exact HTTPS origin.");
+  }
+  _device = config;
+}
+
+/** Shared raw multipart/JSON transport. Companion requests retain their existing behavior. */
+export async function manifestRequest(input: string, init: RequestInit = {}): Promise<Response> {
+  const config = _device;
+  if (!config) return fetch(input, init);
+  const path = input.replace(/^\/api\/manifest(?=\/|$)/, "/api/device/runtime");
+  if (!path.startsWith("/api/device/") || path.startsWith("//")) throw new Error("This request requires the companion.");
+  const headers = new Headers(init.headers);
+  headers.delete("Authorization"); headers.delete("Cookie");
+  if (config.token) headers.set("X-Manifest-Device-Token", config.token);
+  const response = await fetch(config.origin + path, { ...init, headers, credentials: "omit", redirect: "error" });
+  if (response.status === 401 && config.token && _device === config) config.onExpired();
+  return response;
+}
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -360,7 +385,9 @@ export async function customFetch<T = unknown>(
 
   const requestInfo = { method, url: resolveUrl(input) };
 
-  const response = await fetch(input, { ...init, method, headers });
+  const response = _device
+    ? await manifestRequest(resolveUrl(input), { ...init, method, headers })
+    : await fetch(input, { ...init, method, headers });
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);
