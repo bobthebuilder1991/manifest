@@ -2,7 +2,7 @@
 
 **Imagine it. Speak it. Wear it. Share it.**
 
-The hosted `/hub` now adds an explicitly consented glasses-first workflow: native SDK push-to-talk, semantic routing, reviewed private create/edit/save/launch, app operation/switching and return to Hub. It reuses existing validated services and requires the official host and account setup; native microphone/locked-phone behavior is **not yet hardware-verified**. See [setup, exact gestures, fixture tests and limitations](docs/GLASSES-FIRST-HUB.md).
+The authenticated hosted `/hub` route adds an explicitly consented voice workflow and official Even SDK adapter. It is **not yet an installable Manifest `.ehpk` host app**; this change does not provide the native entrypoint/session bootstrap needed to launch that hosted route inside G2. See [setup, current scope, fixture tests and blockers](docs/GLASSES-FIRST-HUB.md).
 
 Manifest is a phone companion for authoring structured, offline-capable web apps intended for Even Realities G2/R1. It uses conversational AI to draft a validated app definition, then exports standalone source and an official Even Hub `.ehpk` package. The runtime executes a constrained schema; it does not execute model-generated code.
 

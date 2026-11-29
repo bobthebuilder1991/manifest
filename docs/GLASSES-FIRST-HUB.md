@@ -2,7 +2,9 @@
 
 ## Scope and evidence
 
-The authenticated `/hub` route keeps a single official Even capture session while switching between the private Manifest library and generated apps. It uses the existing semantic runtime, owner-scoped services, record persistence, native graphics/text fallback, menu, app focus and timers.
+The authenticated hosted `/hub` route keeps a single official Even capture session while switching between the private Manifest library and generated apps. It uses the existing semantic runtime, owner-scoped services, record persistence, native graphics/text fallback, menu, app focus and timers.
+
+**Important entrypoint blocker:** `/hub` is a React companion-web route. This change does not create an installable Manifest `.ehpk` that boots that route in the official Even WebView, nor a native sign-in/session handoff for that package. The `Connect glasses` button succeeds only if the page is already running in an official host that exposes the SDK bridge. Ordinary phone/desktop browsers and the current generic standalone app exports do not provide that bridge. Do not treat this hosted slice as a working glasses-first product until a supported, authenticated native entrypoint is built and tested.
 
 **This is not a wake-word system.** A host menu gesture starts one explicitly consented recording. The official SDK adapter requests `audioControl(true, AudioInputSource.Glasses)`, subscribes to official `audioEvent.audioPcm`, and closes with `audioControl(false)`. PCM is 16 kHz, signed 16-bit little-endian mono, packaged as WAV and sent to the existing authenticated transcription service. Source metadata is `even-glasses`. Audio is bounded and not logged or saved by this client.
 
@@ -10,7 +12,7 @@ The host must declare/allow `g2-microphone` and keep its WebView/JavaScript tran
 
 ## Setup once, then use host gestures
 
-1. Publish the completed release manually. Sign in on the companion and open **Dashboard → Open glasses-first Manifest Hub** (`/hub`).
+1. After a native entrypoint exists, publish the hosted companion manually. Sign in and open **Dashboard → Open glasses-first Manifest Hub** (`/hub`) during setup.
 2. In the official Even host, allow the required microphone permission. Check the recording/transcription consent checkbox in Manifest. Connect the official host. Ordinary Chrome has no G2 transport; use the existing dashboard browser microphone or typed fallback there.
 3. On the glasses host, **Menu → Speak to Manifest**. The HUD changes from requesting to **LISTENING · microphone on** only after SDK start is acknowledged.
 4. Speak a natural request, for example a novel checklist or observation tool. **Click** stops and transcribes when the host forwards clicks during recording. Alternatively **Menu → Stop listening**, or wait for the **20-second safety limit**. If neither gesture is forwarded by the host during capture, the safety limit is the fallback—not an assertion about host gesture support.
@@ -52,4 +54,4 @@ node scripts/prepare-glasses-hub-ui-fixture.mjs
 
 The last command creates an ignored, isolated browser fixture under `generated-artifacts/glasses-hub-ui/`. It bundles the **actual Hub page/controller and SDK adapter**, replacing SDK transport, account shell, provider/API responses and transcription with synthetic fixtures. It is not a production route or auth bypass. No real owner records, audio, provider jobs or Calendar writes are used. Its success is browser/SDK-contract evidence only, **not a native simulator or hardware pass**.
 
-Native acceptance: repeat create → clarification → private save → launch → operate → edit → library switch → Hub with a novel app; reject a review; test missing grants, permission denial, silence, stop/cancel, 20-second stop, disconnect/reconnect, long reviews, mandatory host exit, uncertain network results, and restored persisted records. Verify microphone audio itself on physical G2. Use a disposable app and do not submit publicly during this test.
+Native acceptance is currently blocked by the missing Hub package/entrypoint and authenticated session handoff. Once that exists, repeat create → clarification → private save → launch → operate → edit → library switch → Hub with a novel app; reject a review; test missing grants, permission denial, silence, stop/cancel, 20-second stop, disconnect/reconnect, long reviews, mandatory host exit, uncertain network results, and restored persisted records. Verify microphone audio itself on physical G2. Use a disposable app and do not submit publicly during this test.
